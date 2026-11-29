@@ -2,7 +2,7 @@
 
 **It doesn't replace your call. It makes sure your call matters.**
 
-A voice-first companion that checks on elderly parents in India every evening, in their own language (Telugu, Hindi, English or code-mixed), and sends their children a short English care summary on WhatsApp. The parent never uses an app. The child replies with a WhatsApp voice note, which is played on the next call. Words like "I fell" alert the whole family at once.
+A voice-first companion that checks on elderly parents in India every evening, in their own language (Telugu, Hindi, or either mixed with English), and sends their children a short English care summary on WhatsApp. The parent never uses an app. The child replies with a WhatsApp voice note, which is played on the next call. Words like "I fell" alert the whole family at once.
 
 Built for the Scaler × Wispr Flow **India Runs on Voice** challenge by team **Dil Se Dial Karo**.
 
@@ -14,7 +14,9 @@ Built for the Scaler × Wispr Flow **India Runs on Voice** challenge by team **D
 
 ## Try it in 30 seconds
 
-Open the app and press **Run the demo**. It needs no microphone and no API keys.
+Open the app and press **Run the demo**. It needs no microphone and no API keys. Pick the demo language on the Call screen: Telugu, Telugu + English, Hindi or Hindi + English. Telugu demos are Lakshmi Amma; Hindi demos are Kamla Devi (70, Varanasi, son Arjun in Pune).
+
+Every line is spoken, helper and parent alike: the caption appears when its audio starts, and the next line waits for it to end plus 800 ms. **Pause**, **Replay line** and speed (0.75x / 1x / 1.25x) sit under the captions, and the current speaker is highlighted.
 
 1. **A normal evening.** Lakshmi Amma (68, Vijayawada) took her BP tablet, forgot her Sugar tablet, has had knee pain for 3 days, misses her son Ravi and is out of BP strips. You get the summary, the exact WhatsApp message and a nudge to call her.
 2. **A fall.** She says "nenu bathroom lo padipoyanu". The call stops and the family is alerted.
@@ -216,6 +218,9 @@ Run through this on the deployed link, in Chrome, the day of the demo.
 - [ ] `npm test`, `npm run lint` and `npm run build` pass
 - [ ] Landing page loads; **Run the demo** starts the normal-evening demo with no mic
 - [ ] Normal demo ends with the care card, nudge and the WhatsApp message preview
+- [ ] Run both demos in **Hindi** too (Kamla Devi): every line is heard, captions appear with the audio
+- [ ] Pause, Replay line and 1.25x work during a demo
+- [ ] Settings: the robot and 3D scenes switch off and stay off after a reload
 - [ ] With Twilio keys and a verified number: the summary **arrives on your phone** and the status turns to Delivered
 - [ ] **Demo: a fall** shows the emergency panel; alerts arrive on every verified phone; the Emergency screen timeline updates
 - [ ] **Simulate no answer** sends the missed-call message
@@ -231,9 +236,41 @@ Run through this on the deployed link, in Chrome, the day of the demo.
 
 **Things that can fail in front of judges, and the fallback:** the WhatsApp sandbox's 24-hour window (send `STATUS` first), a missing Telugu voice in the browser (captions still show; add the clips), and the free LLM tier rate-limiting (the on-device extractor takes over and says so).
 
-## Audio clips
+## Voices and languages
 
-Put your recorded Telugu clips in `public/audio/` as mp3 or wav: `greeting-te`, `consent-te`, `q-health-te`, `q-mood-te`, `goodbye-te`, `emergency-te`. They are found at build time. Lines without a clip use the browser's voice for that language, or captions only.
+**One consistent voice per character**, generated with the free [edge-tts](https://pypi.org/project/edge-tts/) package:
+
+| Character | Telugu modes | Hindi modes |
+|---|---|---|
+| Kavya, the helper | `te-IN-ShrutiNeural`, rate −10% | `hi-IN-SwaraNeural`, rate −10% |
+| The parent (demo only) | same voice, rate −15%, pitch −25 Hz | same voice, rate −15%, pitch −25 Hz |
+
+(edge-tts takes pitch in Hz only; −25 Hz is about −12% for these voices.)
+
+Files live at `public/audio/{mode}/{lineId}.mp3` (104 lines across `te`, `te-en`, `hi`, `hi-en`). To regenerate after changing any line:
+
+```bash
+pip install edge-tts
+```
+
+```bash
+npm run audio
+```
+
+That exports every line to `public/audio/lines.json`, then generates only the lines whose text changed and records the exact text of each file in `public/audio/generated.json`. The app plays an mp3 only if its recorded text matches what it is about to say, so a stale clip is never played. Playback order: generated mp3 → the browser's te-IN / hi-IN voice (never an English voice) → caption only.
+
+**Pronunciation.** Every line has a `display` text (what you read, with a romanised line under it) and a `speak` text (what the voice reads). Speak text is always fully Telugu or Devanagari script: `src/lib/pronunciation.ts` converts English words through a dictionary (BP → బీపీ / बीपी, sugar → షుగర్ / शुगर, WhatsApp → వాట్సాప్ / व्हाट्सऐप, names like Ravi and Mallepuvvu), turns numbers into words, and transliterates anything unknown (a custom medicine or name). In mixed modes the English words stay visible in the display text.
+
+**Four modes** in Family Setup: Telugu, Telugu + English mix, Hindi, Hindi + English mix. Speech recognition uses te-IN or hi-IN and accepts English words; extraction and emergency keywords cover Telugu (both scripts), Hindi (Devanagari and romanised) and English.
+
+## Settings, 3D and the robot
+
+The gear button (bottom right, every page) opens **Settings** with two switches, saved in the browser:
+
+- **Robot buddy**: a small 3D robot that follows your cursor, leans as it moves, looks at the pointer, blinks and waves when you stop. Off on touch screens.
+- **3D scenes**: the floating keypad phone (click it to ring), paper notes, marigolds and heart in the hero, the shield-and-lock in the Safety section, and tilting cards.
+
+Both default to off for anyone whose system asks for reduced motion. three.js loads only when a scene is on, canvases mount when they first scroll into view, and they pause when off screen.
 
 ## Limitations
 
@@ -244,4 +281,4 @@ Put your recorded Telugu clips in `public/audio/` as mp3 or wav: `greeting-te`, 
 
 ## Tech
 
-Next.js (App Router), TypeScript strict, Tailwind CSS, zod, Prisma + Postgres (optional), Recharts, lucide-react, Web Speech API, MediaRecorder. Fonts: Fraunces, Manrope, Noto Sans Telugu, Noto Sans Devanagari.
+Next.js (App Router), TypeScript strict, Tailwind CSS, zod, Prisma + Postgres (optional), Recharts, three.js + react-three-fiber + drei, lucide-react, Web Speech API, MediaRecorder, edge-tts (build-time voice generation). Fonts: Fraunces, Manrope, Noto Sans Telugu, Noto Sans Devanagari.

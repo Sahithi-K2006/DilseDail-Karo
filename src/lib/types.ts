@@ -7,7 +7,7 @@ export const phone = z
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/, "Pick a time");
 const name = (max: number) => z.string().trim().min(1, "Required").max(max);
 
-export const languages = { te: "Telugu", hi: "Hindi", en: "English" } as const;
+export const languages = { te: "Telugu", "te-en": "Telugu + English mix", hi: "Hindi", "hi-en": "Hindi + English mix" } as const;
 export type Lang = keyof typeof languages;
 
 export const familySchema = z.strictObject({
@@ -15,7 +15,7 @@ export const familySchema = z.strictObject({
   callName: name(20),
   age: z.number().int().min(40, "40 or above").max(115),
   city: z.string().trim().max(60),
-  language: z.enum(["te", "hi", "en"]),
+  language: z.enum(["te", "te-en", "hi", "hi-en"]),
   parentPhone: phone,
   medicines: z.array(z.strictObject({ name: name(30), time: hhmm })).min(1, "Add at least one medicine").max(10),
   conditions: z.array(name(40)).max(10),
@@ -71,6 +71,8 @@ export const callRecordSchema = z.strictObject({
   source: z.enum(["llm", "local"]),
   fallback: z.enum(fallbacks).optional(),
   extraction: extractionSchema.nullable(),
+  /** Demo calls only: the demo family's names (Lakshmi Amma / Kamla Devi), so messages use the right name. */
+  who: z.strictObject({ parentName: z.string().trim().min(1).max(40).regex(/^[\p{L} .]+$/u), callName: z.string().trim().min(1).max(20).regex(/^[\p{L} .]+$/u) }).optional(),
 });
 export type CallRecord = z.infer<typeof callRecordSchema>;
 

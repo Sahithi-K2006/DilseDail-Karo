@@ -18,10 +18,10 @@ if (!process.env.DATABASE_URL) {
 const { PrismaClient } = prismaPkg;
 const db = new PrismaClient();
 const { codeWord, ...family } = demoFamily;
-const a = scenarios.normal.answers;
+const a = scenarios.te.normal.answers;
 const turns: Turn[] = [
-  ...Object.entries(a.med).map(([med, [native, text]]) => ({ role: "parent" as const, key: "med" as const, med, native, text })),
-  ...(["health", "meals", "mood", "needs", "confirm"] as const).map((key) => ({ role: "parent" as const, key, native: a[key][0], text: a[key][1] })),
+  ...Object.entries(a.med!).map(([med, [native, text]]) => ({ role: "parent" as const, key: "med" as const, med, native, text })),
+  ...(["health", "meals", "mood", "needs", "confirm"] as const).map((key) => ({ role: "parent" as const, key, native: a[key]![0], text: a[key]![1] })),
 ];
 const now = new Date();
 const call = {

@@ -7,7 +7,6 @@ import { useRecorder } from "@/lib/voice";
 import { summaryMessage, talkingPoints } from "@/lib/message";
 import { SummaryCard } from "@/components/SummaryCard";
 import { StatusChip, useMessages } from "@/components/MessageStatus";
-import { demoFamily } from "@/lib/demoData";
 import type { CallRecord } from "@/lib/types";
 
 const when = (iso: string) =>
@@ -30,8 +29,8 @@ export default function SummaryPage() {
   const recorder = useRecorder(60);
   const call = store.calls.find((c) => c.extraction);
   const tracked = useMessages([call?.message]);
-  // Demo calls always use the demo family; real calls use the saved one.
-  const fam = call?.demo ? demoFamily : store.family;
+  // Each call remembers whose call it was (a demo family or the saved one).
+  const fam = { ...store.family, ...call?.family };
 
   if (!store.loaded) return null;
   if (!call?.extraction) {

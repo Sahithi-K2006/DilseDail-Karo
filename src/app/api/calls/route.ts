@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   if (!family) return Response.json({ message: null, skipped: "Save Family Setup first so we know where to send it." });
 
   // Built server-side from validated fields; the outbound guard still checks every word before it leaves.
-  const m = await send("summary", family.childWhatsApp, summaryMessage(call.extraction, family.callName, new Date(call.at)));
+  const callName = (call.demo && call.who?.callName) || family.callName;
+  const m = await send("summary", family.childWhatsApp, summaryMessage(call.extraction, callName, new Date(call.at)));
   return Response.json({ message: toPublic(m) });
 }

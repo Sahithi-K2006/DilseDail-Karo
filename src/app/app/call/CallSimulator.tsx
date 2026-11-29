@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Phone, PhoneMissed, PhoneOff, Play, Send, Siren, Volume2, VolumeX, TriangleAlert } from "lucide-react";
-import { useStore } from "@/lib/store";
-import { demoFamily, scenarios, type Scenario, type ScenarioId } from "@/lib/demoData";
-import { clipNames, confirmLine, line, speechLang, type Line, type LineKey, type Vars } from "@/lib/i18n";
+import { Headset, Mic, MicOff, Pause, Phone, PhoneMissed, PhoneOff, Play, RotateCcw, Send, Siren, Volume2, VolumeX, TriangleAlert } from "lucide-react";
+import { useStore, type StoredCall } from "@/lib/store";
+import { demoFamilyFor, scenarios, type Scenario, type ScenarioId } from "@/lib/demoData";
+import { base, confirmLine, isMixed, line, speechLang, type Line, type LineKey } from "@/lib/i18n";
+import { parentLineId, textHash, varsFor, type Role } from "@/lib/audio";
+import { toSpeak } from "@/lib/pronunciation";
 import { detectEmergency, emergencyKind, isStop, yesNo } from "@/lib/keywords";
 import { extractLocal } from "@/lib/extract-local";
-import { getRecognition, listenOnce, playUrl, stopSound, tts } from "@/lib/voice";
-import type { Alert, CallRecord, Consent, EmergencyEvent, Extraction, Fallback, PublicMessage, Family, Lang, Outcome, QKey, Turn, YesNo } from "@/lib/types";
+import { getRecognition, listenOnce, pauseSound, playUrl, restartSound, resumeSound, setSoundRate, stopSound, tts } from "@/lib/voice";
+import { languages, type Alert, type CallRecord, type Consent, type EmergencyEvent, type Extraction, type Fallback, type PublicMessage, type Family, type Lang, type Outcome, type QKey, type Turn, type YesNo } from "@/lib/types";
 import { SummaryCard } from "@/components/SummaryCard";
 import { StatusChip, useMessages } from "@/components/MessageStatus";
-import type { StoredCall } from "@/lib/store";
 
 class Cancelled extends Error {}
 class EndCall extends Error {
@@ -26,15 +27,19 @@ class EndCall extends Error {
 
 type Activity = "speaking" | "listening" | "waiting" | "parent" | null;
 type Recog = Parameters<Parameters<typeof listenOnce>[2]>[0];
+type Spoken = Pick<Line, "id" | "display" | "roman" | "speak"> & { en?: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const scriptFont: Record<Lang, string> = { te: "font-telugu", hi: "font-devanagari", en: "font-display" };
+const fontFor = (l: Lang) => (base(l) === "hi" ? "font-devanagari" : "font-telugu");
+const GAP_MS = 800; // after each line's audio ends
+const SPEEDS = [0.75, 1, 1.25] as const;
 const outcomeText: Record<Outcome, string> = {
   completed: "Call completed",
   "ended-early": "Call ended early",
   emergency: "Emergency: call stopped, family to be alerted",
   "no-consent": "No consent given",
 };
+
 /** AI summary from /api/extract; the on-device extractor if the network or server fails. */
 async function summarise(turns: Turn[], f: Family): Promise<{ extraction: Extraction; source: "llm" | "local"; fallback?: Fallback }> {
   const medicines = f.medicines.map((m) => m.name);
@@ -63,7 +68,21 @@ async function post<T>(url: string, body?: unknown): Promise<T | null> {
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
-export function CallSimulator({ clips }: { clips: Record<string, string> }) {
+function Avatar({ name, sub, active, tone, icon }: { name: string; sub: string; active: boolean; tone: "helper" | "parent"; icon?: React.ReactNode }) {
+  return (
+    <div className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-all duration-500 ${active ? "bg-paper/15 ring-2 ring-marigold" : "opacity-60"}`}>
+      <span className={`grid size-9 place-items-center rounded-full font-display text-lg font-semibold ${tone === "helper" ? "bg-marigold text-ink" : "bg-paper text-indigo-night"} ${active ? "speaking-pulse" : ""}`}>
+        {icon ?? name.slice(0, 1)}
+      </span>
+      <span className="text-left leading-tight">
+        <span className="block text-sm font-semibold">{name}</span>
+        <span className="block text-[11px] text-paper/70">{active ? "speaking" : sub}</span>
+      </span>
+    </div>
+  );
+}
+
+export function CallSimulator({ audio }: { audio: Record<string, string> }) {
   const store = useStore();
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -71,14 +90,18 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   const [phase, setPhase] = useState<"idle" | "running" | "summarising" | "ended">("idle");
   const [fam, setFam] = useState<Family>(store.family);
   const [isDemo, setIsDemo] = useState(false);
-  const [caption, setCaption] = useState<Line | null>(null);
-  const [said, setSaid] = useState<{ native?: string; text: string } | null>(null);
+  const [demoLang, setDemoLang] = useState<Lang>(store.family.language);
+  const [caption, setCaption] = useState<Spoken | null>(null);
+  const [said, setSaid] = useState<{ display?: string; roman: string } | null>(null);
+  const [speaker, setSpeaker] = useState<Role | null>(null);
   const [activity, setActivity] = useState<Activity>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [result, setResult] = useState<StoredCall | null>(null);
   const [emergency, setEmergency] = useState<EmergencyEvent | null>(null);
   const [voice, setVoice] = useState<"unknown" | "ok" | "unsupported" | "denied">("unknown");
   const [soundOn, setSoundOn] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [elapsed, setElapsed] = useState(0);
   const [typed, setTyped] = useState("");
   const [missed, setMissed] = useState<{ step: string; message?: PublicMessage; error?: string } | null>(null);
@@ -91,6 +114,10 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   const recRef = useRef<Recog | null>(null);
   const voiceRef = useRef(voice);
   const soundRef = useRef(soundOn);
+  const pausedRef = useRef(false);
+  const speedRef = useRef<number>(1);
+  const replayRef = useRef(false);
+  const lastRef = useRef<{ role: Role; line: Spoken } | null>(null);
   const langRef = useRef<Lang>("te");
   voiceRef.current = voice;
   soundRef.current = soundOn;
@@ -108,21 +135,53 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   }, []);
 
   useEffect(() => {
-    if (phase === "idle" && store.loaded) setFam(store.family);
+    if (phase === "idle" && store.loaded) {
+      setFam(store.family);
+      setDemoLang(store.family.language);
+    }
   }, [phase, store.loaded, store.family]);
 
   useEffect(() => {
     if (phase !== "running") return;
-    const t = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt.current) / 1000)), 500);
+    const t = setInterval(() => {
+      if (!pausedRef.current) setElapsed((e) => e + 1);
+    }, 1000);
     return () => clearInterval(t);
   }, [phase]);
+
+  /** Generated mp3 for this line, only if its recorded text matches what we're about to say. */
+  const audioUrl = useCallback((mode: Lang, l: Spoken) => (audio[`${mode}/${l.id}`] === textHash(l.speak) ? `/audio/${mode}/${l.id}.mp3` : null), [audio]);
+
+  /**
+   * One line, helper or parent: caption appears when its audio starts; the next line waits for the audio to end + 800 ms.
+   * Fallback: generated mp3 -> browser te-IN/hi-IN voice -> caption only (with reading time).
+   */
+  const playLine = useCallback(
+    async (role: Role, l: Spoken, mode: Lang, reveal: () => void) => {
+      setSpeaker(role);
+      setActivity(role === "helper" ? "speaking" : "parent");
+      const url = audioUrl(mode, l);
+      const opts = { rate: speedRef.current, onStart: reveal };
+      let ok = false;
+      if (soundRef.current) {
+        ok = !!url && (await playUrl(url, opts));
+        if (!ok) ok = await tts(l.speak, speechLang(mode), { ...opts, rate: (role === "helper" ? 0.9 : 0.85) * speedRef.current, pitch: role === "helper" ? 1 : 0.8 });
+      }
+      if (!ok) {
+        reveal();
+        return Math.min(7000, 1200 + l.speak.length * 45); // reading time owed, caption-only
+      }
+      return 0;
+    },
+    [audioUrl],
+  );
 
   /** Starts speech recognition for the pending answer. */
   const listen = useCallback(() => {
     const finish = answerRef.current;
     if (!finish || voiceRef.current !== "ok") return;
     setActivity("listening");
-    listenOnce(speechLang[langRef.current], (t) => setSaid({ text: t }), (r) => (recRef.current = r))
+    listenOnce(speechLang(langRef.current), (t) => setSaid({ roman: t }), (r) => (recRef.current = r))
       .then((t) => {
         recRef.current = null;
         finish(t); // "" on silence: the flow asks again once
@@ -137,22 +196,20 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   }, []);
 
   const start = useCallback(
-    async (scenarioId?: ScenarioId) => {
+    async (scenarioId?: ScenarioId, mode?: Lang) => {
       const id = ++runId.current;
       stopSound();
       recRef.current?.abort();
+      pausedRef.current = false;
+      replayRef.current = false;
+      lastRef.current = null;
+      setPaused(false);
       const s = storeRef.current;
-      const demo: Scenario | null = scenarioId ? scenarios[scenarioId] : null;
-      const f = demo ? demoFamily : s.family;
-      const lang = f.language;
+      const lang = scenarioId ? (mode ?? s.family.language) : s.family.language;
+      const demo: Scenario | null = scenarioId ? scenarios[lang][scenarioId] : null;
+      const f = demo ? demoFamilyFor(lang) : s.family;
       langRef.current = lang;
-      const v: Vars = {
-        parent: f.callName,
-        child: f.childName,
-        code: f.codeWord,
-        contacts: [f.childName, ...f.contacts.map((c) => c.name)].join(", "),
-        med: "",
-      };
+      const v = varsFor(f);
       const firstCall = demo ? demo.firstCall : !s.consent;
       let consented = !firstCall;
       let newConsent: Consent | null = null;
@@ -170,6 +227,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
       setEmergency(null);
       setCaption(null);
       setSaid(null);
+      setSpeaker(null);
       setElapsed(0);
 
       const check = () => {
@@ -180,24 +238,52 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         setTurns([...log]);
       };
 
-      const sayLine = async (l: Line, clip?: string) => {
-        check();
-        setCaption(l);
-        setSaid(null);
-        push({ role: "helper", key: null, text: l.en });
-        setActivity("speaking");
-        const url = lang === "te" && clip && clips[clip] ? `/audio/${clips[clip]}` : null;
-        const ok = soundRef.current && ((url && (await playUrl(url))) || (await tts(l.native, speechLang[lang])));
-        if (!ok) await sleep(Math.min(7000, 1400 + l.native.length * 40)); // caption-only reading time
+      /** Replays the last line on request (also while paused). */
+      const replayIfAsked = async () => {
+        if (!replayRef.current || !lastRef.current) return;
+        replayRef.current = false;
+        const { role, line: l } = lastRef.current;
+        const owed = await playLine(role, l, lang, () => (role === "helper" ? setCaption(l) : setSaid({ display: l.display, roman: l.roman })));
+        if (owed) await sleep(owed / speedRef.current);
         check();
         setActivity(null);
+        setSpeaker(null);
       };
-      const say = (k: LineKey, med = "") => sayLine(line(k, lang, { ...v, med }), clipNames[k]);
+      /** Waits that respect Pause and Speed; never advances while paused. */
+      const wait = async (ms: number) => {
+        let left = ms;
+        while (left > 0 || pausedRef.current) {
+          check();
+          await replayIfAsked();
+          await sleep(50);
+          if (!pausedRef.current) left -= 50 * speedRef.current;
+        }
+        check();
+      };
+
+      const speak = async (role: Role, l: Spoken, reveal: () => void) => {
+        await wait(0);
+        lastRef.current = { role, line: l };
+        const owed = await playLine(role, l, lang, reveal);
+        check();
+        await wait(owed + GAP_MS);
+        setActivity(null);
+        setSpeaker(null);
+      };
+
+      const sayLine = async (l: Line) => {
+        setSaid(null);
+        setCaption(null);
+        push({ role: "helper", key: null, text: l.en, native: l.display });
+        await speak("helper", l, () => setCaption(l));
+      };
+      const say = (k: LineKey, med = "") => sayLine(line(k, lang, { ...v, med }));
 
       const playNote = async (url: string) => {
-        check();
+        await wait(0);
+        setSpeaker(null);
         setActivity("speaking");
-        const played = soundRef.current && (await playUrl(url));
+        const played = soundRef.current && (await playUrl(url, { rate: 1 }));
         check();
         setActivity(null);
         return played;
@@ -221,17 +307,6 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           else setActivity("waiting");
         });
 
-      const typeOut = async (native: string) => {
-        setActivity("parent");
-        await sleep(700);
-        for (let i = 2; i <= native.length + 1; i += 2) {
-          check();
-          setSaid({ native: native.slice(0, i), text: "" });
-          await sleep(55);
-        }
-        await sleep(500);
-      };
-
       const hear = async (key: QKey, med?: string, maxMs?: number) => {
         check();
         let native: string | undefined;
@@ -240,20 +315,25 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           const a = key === "med" ? demo.answers.med?.[med ?? ""] : demo.answers[key as Exclude<QKey, "med">];
           if (a) {
             [native, text] = a;
-            await typeOut(native);
+            const speakText = toSpeak(native, base(lang));
+            const l: Spoken = { id: parentLineId(scenarioId!, key, med), display: isMixed(lang) ? native : speakText, roman: text, speak: speakText };
+            await speak("parent", l, () => setSaid({ display: l.display, roman: l.roman }));
           }
-        } else text = await waitAnswer(maxMs);
+        } else {
+          text = await waitAnswer(maxMs);
+          setSaid({ roman: text || "(no answer)" });
+        }
         check();
         push({ role: "parent", key, med, text, native });
-        setSaid({ native, text: text || "(no answer)" });
-        setActivity(null);
         return text;
       };
 
+      const who = demo ? { parentName: f.parentName, callName: f.callName } : undefined;
       const endCall = async (outcome: Outcome) => {
         if (runId.current !== id) return;
         setPhase("summarising");
         setActivity(null);
+        setSpeaker(null);
         const durationSec = Math.round((Date.now() - startedAt.current) / 1000);
         // No consent: no summary. Emergencies are always summarised so the family knows what happened.
         const x = consented || outcome === "emergency" ? await summarise(log, f) : null;
@@ -267,9 +347,11 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           source: x?.source ?? "local",
           ...(x?.fallback ? { fallback: x.fallback } : {}),
           extraction: x?.extraction ?? null,
+          ...(who ? { who } : {}),
         };
-        storeRef.current.update((st) => ({ calls: [rec, ...st.calls].slice(0, 30) }));
-        setResult(rec);
+        const stored: StoredCall = { ...rec, family: { callName: f.callName, childName: f.childName, parentPhone: f.parentPhone, childWhatsApp: f.childWhatsApp } };
+        storeRef.current.update((st) => ({ calls: [stored, ...st.calls].slice(0, 30) }));
+        setResult(stored);
         setPhase("ended");
         // Server keeps the summary (never the transcript) and sends it to the child's WhatsApp.
         const r = await post<{ message?: PublicMessage | null; skipped?: string; error?: string }>("/api/calls", {
@@ -287,7 +369,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         setEmergency(ev);
         storeRef.current.update((st) => ({ emergencies: [ev, ...st.emergencies].slice(0, 20) }));
         // Alerts go out while the helper is still speaking.
-        post<{ alerts?: Alert[]; error?: string }>("/api/emergency", { at: ev.at, kind: emergencyKind(words) }).then((r) => {
+        post<{ alerts?: Alert[]; error?: string }>("/api/emergency", { at: ev.at, kind: emergencyKind(words), ...(who ? { who } : {}) }).then((r) => {
           const done: EmergencyEvent = r?.alerts ? { ...ev, alerts: r.alerts } : { ...ev, error: r?.error ?? "Couldn't reach the server, so no alerts were sent." };
           setEmergency((cur) => (cur?.at === ev.at ? done : cur));
           storeRef.current.update((st) => ({ emergencies: st.emergencies.map((e) => (e.at === ev.at ? done : e)) }));
@@ -295,9 +377,10 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         await say("emergency");
         throw new EndCall("emergency");
       };
-      const guard = async (a: string) => {
-        const e = detectEmergency(a);
-        if (e === "strong") await raise(a);
+      const guard = async (a: string, native?: string) => {
+        const heard = `${a} ${native ?? ""}`;
+        const e = detectEmergency(heard);
+        if (e === "strong") await raise(native ?? a);
         if (e === "weak") {
           await say("emConfirm");
           const c = await hear("emConfirm", undefined, 10000); // no answer in 10s: alert anyway
@@ -315,7 +398,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           await say("repeat");
           a = await hear(q, med);
         }
-        await guard(a);
+        await guard(a, log.at(-1)?.native);
         return a;
       };
 
@@ -335,7 +418,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           }
         }
         if (firstCall) {
-          if (s.introNote) {
+          if (!demo && s.introNote) {
             await say("introNote");
             await playNote(s.introNote);
           }
@@ -371,28 +454,50 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         endCall("ended-early");
       }
     },
-    [clips, listen],
+    [listen, playLine],
   );
 
-  // "Run the demo" from the landing page arrives as ?demo=1 (or ?demo=fall).
-  // Cleared after starting, so the same link starts a fresh demo when clicked again.
-  const demoParam = useSearchParams().get("demo");
+  // "Run the demo" links arrive as ?demo=1 or ?demo=fall (optional &lang=hi). Cleared after starting.
+  const params = useSearchParams();
+  const demoParam = params.get("demo");
+  const langParam = params.get("lang");
   const router = useRouter();
   useEffect(() => {
     if (!store.loaded || !demoParam) return;
-    start(demoParam === "fall" ? "fall" : "normal");
+    const mode = langParam && langParam in languages ? (langParam as Lang) : store.family.language;
+    setDemoLang(mode);
+    start(demoParam === "fall" ? "fall" : "normal", mode);
     router.replace("/app/call", { scroll: false });
-  }, [store.loaded, demoParam, start, router]);
+  }, [store.loaded, demoParam, langParam, start, router, store.family.language]);
 
   const hangUp = () => {
     runId.current++;
     stopSound();
     answerRef.current?.("");
     recRef.current?.abort();
+    pausedRef.current = false;
+    setPaused(false);
     setPhase("idle");
     setActivity(null);
+    setSpeaker(null);
     setCaption(null);
     setSaid(null);
+  };
+
+  const togglePause = () => {
+    const p = !pausedRef.current;
+    pausedRef.current = p;
+    setPaused(p);
+    if (p) pauseSound();
+    else resumeSound();
+  };
+  const replay = () => {
+    if (!restartSound()) replayRef.current = true; // between lines or paused: the flow replays it next
+  };
+  const changeSpeed = (s: (typeof SPEEDS)[number]) => {
+    speedRef.current = s;
+    setSpeed(s);
+    setSoundRate(s);
   };
 
   /** No answer: retry once after a short wait, then tell the child on WhatsApp. */
@@ -418,9 +523,11 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   };
 
   const lang = fam.language;
+  const font = fontFor(lang);
   const waiting = activity === "listening" || activity === "waiting";
   const mm = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   const btn = "inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold transition-colors duration-500 disabled:opacity-50";
+  const demoFam = demoFamilyFor(demoLang);
 
   return (
     <div className="rise mx-auto grid max-w-6xl gap-10 lg:grid-cols-[370px_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-8">
@@ -434,11 +541,21 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           </p>
         </header>
 
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-sm font-semibold">
+            Demo language
+            <select value={demoLang} onChange={(e) => setDemoLang(e.target.value as Lang)} className="mt-1.5 block rounded-lg border border-ink/25 bg-white/70 px-3 py-2.5 font-normal focus:border-terracotta focus:outline-none">
+              {Object.entries(languages).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+          <p className="pb-2.5 text-sm text-ink-soft">{demoFam.parentName}, {demoFam.age}, {demoFam.city}. Child: {demoFam.childName}.</p>
+        </div>
+
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => start("normal")} className={`${btn} bg-terracotta text-paper hover:bg-terracotta-deep`}>
+          <button type="button" onClick={() => start("normal", demoLang)} className={`${btn} bg-terracotta text-paper hover:bg-terracotta-deep`}>
             <Play aria-hidden className="size-4" /> Demo: a normal evening
           </button>
-          <button type="button" onClick={() => start("fall")} className={`${btn} border-2 border-ink px-5 py-2.5 hover:bg-ink hover:text-paper`}>
+          <button type="button" onClick={() => start("fall", demoLang)} className={`${btn} border-2 border-ink px-5 py-2.5 hover:bg-ink hover:text-paper`}>
             <Siren aria-hidden className="size-4" /> Demo: a fall
           </button>
           <button type="button" onClick={simulateMissed} className={`${btn} border-2 border-ink/30 px-5 py-2.5 hover:border-ink`}>
@@ -450,46 +567,70 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         </div>
       </section>
 
-      {/* Amma's phone */}
+      {/* The parent's phone */}
       <section ref={phoneRef} aria-label={`${fam.callName}'s phone`} className="mx-auto w-full max-w-[370px] scroll-mt-4 lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
         <div className="rounded-[2.75rem] bg-ink p-2.5 shadow-[0_30px_60px_-30px_rgba(30,27,24,0.7)]">
-          <div className="flex min-h-[620px] flex-col rounded-[2.25rem] bg-indigo-night px-6 pb-7 pt-8 text-paper">
+          <div className="flex min-h-[640px] flex-col rounded-[2.25rem] bg-indigo-night px-5 pb-7 pt-7 text-paper">
             <div className="text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-paper/60">
-                {phase === "running" ? (isDemo ? "Demo call" : "On call") : phase === "ended" ? "Call ended" : `${fam.callName}'s phone`}
+                {phase === "running" ? (paused ? "Paused" : isDemo ? "Demo call" : "On call") : phase === "ended" ? "Call ended" : `${fam.callName}'s phone`}
               </p>
-              <p className="mt-2 font-display text-2xl">{fam.childName}&rsquo;s helper</p>
               <p className="mt-1 tabular-nums text-paper/70" aria-label={`Call time ${mm}`}>{phase === "idle" ? fam.parentPhone : mm}</p>
             </div>
 
-            <div aria-live="polite" className="mt-8 flex-1 space-y-5">
+            <div className="mt-4 flex justify-center gap-2" aria-live="polite">
+              <Avatar name="Kavya" sub={`${fam.childName}'s helper`} active={speaker === "helper"} tone="helper" icon={<Headset aria-hidden className="size-4" />} />
+              <Avatar name={fam.callName} sub={fam.city || "Parent"} active={speaker === "parent" || activity === "listening"} tone="parent" />
+            </div>
+
+            <div aria-live="polite" className="mt-6 flex-1 space-y-4">
               {phase === "idle" && (
                 <p className="text-center leading-relaxed text-paper/70">
                   Press the green button to call {fam.callName}. Speak the answers, or type them.
                 </p>
               )}
               {caption && (
-                <div>
-                  <p lang={lang} className={`text-[1.6rem] leading-snug ${scriptFont[lang]}`}>{caption.native}</p>
-                  {caption.roman && <p className="mt-2 leading-snug text-paper/80">{caption.roman}</p>}
-                  {caption.roman && <p className="mt-1 text-sm leading-snug text-paper/60">{caption.en}</p>}
+                <div className={`transition-opacity duration-500 ${speaker === "parent" ? "opacity-60" : ""}`}>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-marigold">Kavya</p>
+                  <p lang={base(lang)} className={`mt-1 text-[1.45rem] leading-snug ${font}`}>{caption.display}</p>
+                  <p className="mt-2 leading-snug text-paper/80">{caption.roman}</p>
+                  {caption.en && <p className="mt-1 text-sm leading-snug text-paper/60">{caption.en}</p>}
                 </div>
               )}
-              {said && (said.native || said.text) && (
-                <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-marigold px-4 py-3 text-ink">
+              {said && (said.display || said.roman) && (
+                <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-sm bg-marigold px-4 py-3 text-ink">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-ink/65">{fam.callName}</p>
-                  {said.native && <p lang={lang} className={`text-lg leading-snug ${scriptFont[lang]}`}>{said.native}</p>}
-                  {said.text && <p className="text-sm leading-snug">{said.text}</p>}
+                  {said.display && <p lang={base(lang)} className={`text-lg leading-snug ${font}`}>{said.display}</p>}
+                  {said.roman && <p className="text-sm leading-snug">{said.roman}</p>}
                 </div>
               )}
             </div>
 
-            <div className="wave my-6 flex h-10 items-center justify-center gap-1.5" aria-hidden>
+            <div className="wave my-5 flex h-10 items-center justify-center gap-1.5" aria-hidden>
               {Array.from({ length: 9 }, (_, i) => (
-                <span key={i} className={`h-full w-1.5 rounded-full ${activity === "parent" || activity === "listening" ? "bg-marigold" : "bg-paper/70"} ${activity && activity !== "waiting" ? "" : "paused"}`}
+                <span key={i} className={`h-full w-1.5 rounded-full ${speaker === "parent" || activity === "listening" ? "bg-marigold" : "bg-paper/70"} ${activity && activity !== "waiting" && !paused ? "" : "paused"}`}
                   style={{ animationDelay: `${(i % 5) * 120}ms` }} />
               ))}
             </div>
+
+            {phase === "running" && isDemo && (
+              <div className="mb-5 flex items-center justify-center gap-2" role="group" aria-label="Demo playback">
+                <button type="button" onClick={togglePause} aria-pressed={paused} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-paper/15 px-3 py-2 text-sm font-semibold hover:bg-paper/25">
+                  {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />} {paused ? "Resume" : "Pause"}
+                </button>
+                <button type="button" onClick={replay} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-paper/15 px-3 py-2 text-sm font-semibold hover:bg-paper/25">
+                  <RotateCcw aria-hidden className="size-4" /> Replay line
+                </button>
+                <div className="flex rounded-full bg-paper/10 p-0.5" role="radiogroup" aria-label="Speed">
+                  {SPEEDS.map((s) => (
+                    <button key={s} type="button" role="radio" aria-checked={speed === s} onClick={() => changeSpeed(s)}
+                      className={`rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums ${speed === s ? "bg-marigold text-ink" : "text-paper/80 hover:text-paper"}`}>
+                      {s}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {phase === "running" && waiting && (
               <form onSubmit={submitTyped} className="mb-5 flex gap-2">
@@ -503,18 +644,20 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
             <div className="flex items-center justify-center gap-8">
               {phase === "running" ? (
                 <>
-                  <button type="button" onClick={() => (activity === "listening" ? recRef.current?.stop() : listen())}
-                    disabled={voice !== "ok" || !waiting} aria-pressed={activity === "listening"}
-                    aria-label={activity === "listening" ? "Stop listening" : "Speak answer"}
-                    className={`grid size-20 place-items-center rounded-full transition-colors duration-500 disabled:opacity-40 ${activity === "listening" ? "bg-marigold text-ink" : "bg-paper/15 text-paper hover:bg-paper/25"}`}>
-                    {voice === "ok" ? <Mic aria-hidden className="size-8" /> : <MicOff aria-hidden className="size-8" />}
-                  </button>
+                  {!isDemo && (
+                    <button type="button" onClick={() => (activity === "listening" ? recRef.current?.stop() : listen())}
+                      disabled={voice !== "ok" || !waiting} aria-pressed={activity === "listening"}
+                      aria-label={activity === "listening" ? "Stop listening" : "Speak answer"}
+                      className={`grid size-20 place-items-center rounded-full transition-colors duration-500 disabled:opacity-40 ${activity === "listening" ? "bg-marigold text-ink" : "bg-paper/15 text-paper hover:bg-paper/25"}`}>
+                      {voice === "ok" ? <Mic aria-hidden className="size-8" /> : <MicOff aria-hidden className="size-8" />}
+                    </button>
+                  )}
                   <button type="button" onClick={hangUp} aria-label="End call" className="grid size-16 place-items-center rounded-full bg-terracotta text-paper hover:bg-terracotta-deep">
                     <PhoneOff aria-hidden className="size-7" />
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => start()} aria-label={`Call ${fam.callName}`} className="grid size-20 place-items-center rounded-full bg-leaf text-paper hover:brightness-110">
+                <button type="button" onClick={() => start()} aria-label={`Call ${store.family.callName}`} className="grid size-20 place-items-center rounded-full bg-leaf text-paper hover:brightness-110">
                   <Phone aria-hidden className="size-8" />
                 </button>
               )}
@@ -544,7 +687,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         {emergency && (
           <div role="alert" className="rounded-2xl bg-terracotta p-6 text-paper">
             <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.18em]"><Siren aria-hidden className="size-5" /> Emergency detected · {time(emergency.at)}</p>
-            <p className="mt-3 font-display text-2xl leading-snug">{fam.callName} said: &ldquo;{emergency.words}&rdquo;</p>
+            <p className={`mt-3 text-2xl leading-snug ${font}`}>{fam.callName} said: &ldquo;{emergency.words}&rdquo;</p>
             <p className="mt-3 leading-relaxed text-paper/90">The normal call stopped. Alerting the family on WhatsApp now.</p>
             {emergency.alerts ? (
               <ul className="mt-4 space-y-3 rounded-xl bg-paper p-4 text-ink">
@@ -614,8 +757,8 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
             <ol className="max-h-80 space-y-2 overflow-y-auto px-5 pb-5 text-sm">
               {turns.map((t, i) => (
                 <li key={i} className={t.role === "parent" ? "pl-6" : ""}>
-                  <span className="font-semibold">{t.role === "parent" ? fam.callName : "Helper"}:</span>{" "}
-                  {t.native && <span lang={lang} className={scriptFont[lang]}>{t.native} </span>}
+                  <span className="font-semibold">{t.role === "parent" ? fam.callName : "Kavya"}:</span>{" "}
+                  {t.native && <span lang={base(lang)} className={font}>{t.native} </span>}
                   <span className="text-ink-soft">{t.text || "(no answer)"}</span>
                 </li>
               ))}

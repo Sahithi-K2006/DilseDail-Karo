@@ -2,25 +2,28 @@ import fs from "node:fs";
 import path from "node:path";
 import { Suspense } from "react";
 import { CallSimulator } from "./CallSimulator";
+import { textHash } from "@/lib/audio";
 
-/** Lists the clips present in /public/audio at build time, so the client never requests a missing file. */
-function availableClips() {
-  const clips: Record<string, string> = {};
+/**
+ * Which generated mp3s exist and what each one says (from scripts/generate-audio), read at build time.
+ * The client only plays a file whose text hash matches the line it is about to speak.
+ */
+function availableAudio() {
+  const out: Record<string, string> = {};
+  const dir = path.join(process.cwd(), "public/audio");
   try {
-    for (const f of fs.readdirSync(path.join(process.cwd(), "public/audio")).sort()) {
-      const m = f.match(/^(.+)\.(mp3|wav)$/);
-      if (m) clips[m[1]] ??= f; // mp3 sorts before wav, so it wins
-    }
+    const said: Record<string, string> = JSON.parse(fs.readFileSync(path.join(dir, "generated.json"), "utf8"));
+    for (const [key, speak] of Object.entries(said)) if (fs.existsSync(path.join(dir, `${key}.mp3`))) out[key] = textHash(speak);
   } catch {
-    /* no audio folder: speechSynthesis + captions */
+    /* no generated audio: browser voice or captions */
   }
-  return clips;
+  return out;
 }
 
 export default function CallPage() {
   return (
     <Suspense>
-      <CallSimulator clips={availableClips()} />
+      <CallSimulator audio={availableAudio()} />
     </Suspense>
   );
 }

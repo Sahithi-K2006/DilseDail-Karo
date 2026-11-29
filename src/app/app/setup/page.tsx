@@ -6,7 +6,7 @@ import { Eye, EyeOff, Mic, Plus, Square, Trash2, RotateCcw, Check } from "lucide
 import { useStore } from "@/lib/store";
 import { useRecorder } from "@/lib/voice";
 import { familySchema, languages, type Family, type Lang } from "@/lib/types";
-import { demoFamily } from "@/lib/demoData";
+import { demoFamilyFor } from "@/lib/demoData";
 import { VerifyNumber } from "@/components/VerifyNumber";
 
 const input =
@@ -215,9 +215,9 @@ export default function SetupPage() {
         <button type="submit" className="rounded-full bg-terracotta px-7 py-3.5 font-semibold text-paper transition-colors duration-500 hover:bg-terracotta-deep">
           Save family
         </button>
-        <button type="button" onClick={() => { setDraft(demoFamily); setErrors({}); setSaved(false); }}
+        <button type="button" onClick={() => { setDraft(demoFamilyFor(draft.language)); setErrors({}); setSaved(false); }}
           className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink">
-          <RotateCcw aria-hidden className="size-4" /> Reset to demo family
+          <RotateCcw aria-hidden className="size-4" /> Reset to the {draft.language.startsWith("hi") ? "Hindi" : "Telugu"} demo family
         </button>
         <p aria-live="polite" className="text-sm font-semibold">
           {saved && <span className="inline-flex items-center gap-1 text-leaf"><Check aria-hidden className="size-4" /> Saved{serverFailed ? " in this browser (server copy failed)" : ""}</span>}

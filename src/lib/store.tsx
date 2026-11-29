@@ -5,7 +5,7 @@ import { demoFamily } from "./demoData.ts";
 import { familySchema, type CallRecord, type Consent, type EmergencyEvent, type Family, type PublicMessage } from "./types.ts";
 
 /** A call as kept in this browser: the summary plus what happened to its WhatsApp message. */
-export type StoredCall = CallRecord & { message?: PublicMessage | null; skipped?: string };
+export type StoredCall = CallRecord & { message?: PublicMessage | null; skipped?: string; family?: Pick<Family, "callName" | "childName" | "parentPhone" | "childWhatsApp"> };
 
 // Browser copy for an instant UI. The server keeps summaries, verified numbers, messages and voice notes.
 type State = {

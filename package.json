@@ -9,15 +9,19 @@
     "lint": "eslint",
     "test": "node --test 'src/**/*.test.ts'",
     "postinstall": "prisma generate",
-    "seed": "node --env-file-if-exists=.env.local scripts/seed.ts"
+    "seed": "node --env-file-if-exists=.env.local scripts/seed.ts",
+    "audio": "node scripts/export-lines.ts && python3 scripts/generate-audio.py"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "lucide-react": "^1.84.0",
     "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "recharts": "^3.11.3",
+    "three": "^0.180.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -26,6 +30,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.180.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "prisma": "^6.19.3",

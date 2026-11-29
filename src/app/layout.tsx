@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope, Noto_Sans_Telugu, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
+import { PrefsProvider } from "@/lib/prefs";
+import { Settings } from "@/components/Settings";
+import { RobotLayer } from "@/components/three/Scenes";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axes: ["SOFT", "opsz"] });
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
@@ -17,7 +20,13 @@ export const viewport: Viewport = { themeColor: "#F6F1E7" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${fraunces.variable} ${manrope.variable} ${telugu.variable} ${devanagari.variable}`}>
-      <body>{children}</body>
+      <body>
+        <PrefsProvider>
+          {children}
+          <Settings />
+          <RobotLayer />
+        </PrefsProvider>
+      </body>
     </html>
   );
 }

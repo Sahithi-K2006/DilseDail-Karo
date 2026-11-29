@@ -1,0 +1,834 @@
+[
+ {
+  "key": "te/greeting",
+  "role": "helper",
+  "speak": "నమస్కారం అమ్మ! నేను కావ్య, రవి సహాయకురాలిని. నేను రవి ని కాదు. మన కుటుంబ మాట: మల్లెపువ్వు.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/introNote",
+  "role": "helper",
+  "speak": "రవి మీకోసం ఒక మాట చెప్పారు, వినండి.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/queuedNote",
+  "role": "helper",
+  "speak": "రవి నుంచి ఒక సందేశం ఉంది.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/consent",
+  "role": "helper",
+  "speak": "నేను ప్రతి సాయంత్రం మీ ఆరోగ్యం గురించి అడిగి, రవి కి చిన్న సందేశం పంపుతాను. మీ గొంతు రికార్డింగ్ ఎవరికీ పంపను. నేను ఎప్పుడూ డబ్బు, ఓటీపీ లేదా బ్యాంక్ వివరాలు అడగను. సరేనా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/noConsent",
+  "role": "helper",
+  "speak": "సరే అమ్మ, పర్వాలేదు. రవి కి ఏమీ పంపను.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/health",
+  "role": "helper",
+  "speak": "ఏమైనా నొప్పి లేదా ఆరోగ్య సమస్య ఉందా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/meals",
+  "role": "helper",
+  "speak": "ఈరోజు భోజనం చేశారా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/mood",
+  "role": "helper",
+  "speak": "మనసు ఎలా ఉంది అమ్మ?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/needs",
+  "role": "helper",
+  "speak": "ఏమైనా కావాలా? సరుకులు, మందులు, బిల్లులు?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/repeat",
+  "role": "helper",
+  "speak": "క్షమించండి, మళ్ళీ చెప్పగలరా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/later",
+  "role": "helper",
+  "speak": "సరే అమ్మ, తర్వాత మాట్లాడదాం. జాగ్రత్త.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/emConfirm",
+  "role": "helper",
+  "speak": "అమ్మ, మీకు దెబ్బ తగిలిందా? సహాయం కావాలా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/emergency",
+  "role": "helper",
+  "speak": "అర్థమైంది. ఇప్పుడే రవి, ప్రియ, సురేష్ గారు కి తెలియజేస్తున్నాను. కంగారు పడకండి, కదలకుండా ఉండండి.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/goodbye",
+  "role": "helper",
+  "speak": "సరే అమ్మ, జాగ్రత్తగా ఉండండి. రేపు మళ్ళీ మాట్లాడదాం.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/med-bp",
+  "role": "helper",
+  "speak": "ఈరోజు బీపీ మాత్ర వేసుకున్నారా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/med-sugar",
+  "role": "helper",
+  "speak": "ఈరోజు షుగర్ మాత్ర వేసుకున్నారా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/confirm-bp-yes-sugar-no",
+  "role": "helper",
+  "speak": "బీపీ మాత్ర వేసుకున్నారు, షుగర్ మాత్ర వేసుకోలేదు, అవునా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te/amma-normal-consent",
+  "role": "parent",
+  "speak": "అవును, సరే",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-normal-med-bp",
+  "role": "parent",
+  "speak": "హా, వేసుకున్నాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-normal-med-sugar",
+  "role": "parent",
+  "speak": "అయ్యో, మర్చిపోయాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-normal-health",
+  "role": "parent",
+  "speak": "మోకాలు నొప్పి, మూడు రోజుల నుంచి",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-normal-meals",
+  "role": "parent",
+  "speak": "హా, అన్నం తిన్నాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-normal-mood",
+  "role": "parent",
+  "speak": "ఒంటరిగా ఉంది, రవి గుర్తొస్తున్నాడు",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-normal-needs",
+  "role": "parent",
+  "speak": "బీపీ స్ట్రిప్స్ అయిపోయాయి",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-normal-confirm",
+  "role": "parent",
+  "speak": "అవును",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te/amma-fall-med-bp",
+  "role": "parent",
+  "speak": "అయ్యో... నేను బాత్రూమ్ లో పడిపోయాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/greeting",
+  "role": "helper",
+  "speak": "హలో అమ్మ! నేను కావ్య, రవి హెల్పర్ ని. నేను రవి కాదు. మన ఫ్యామిలీ కోడ్ వర్డ్: మల్లెపువ్వు.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/introNote",
+  "role": "helper",
+  "speak": "రవి మీకోసం ఒక వాయిస్ మెసేజ్ పంపారు, వినండి.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/queuedNote",
+  "role": "helper",
+  "speak": "రవి నుంచి ఒక వాయిస్ మెసేజ్ ఉంది.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/consent",
+  "role": "helper",
+  "speak": "నేను డైలీ ఈవినింగ్ మీ హెల్త్ గురించి అడిగి, రవి కి చిన్న మెసేజ్ పంపుతాను. మీ వాయిస్ రికార్డింగ్ ఎవరికీ షేర్ చేయను. నేను ఎప్పుడూ మనీ, ఓటీపీ, బ్యాంక్ డీటెయిల్స్ అడగను. ఓకే నా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/noConsent",
+  "role": "helper",
+  "speak": "సరే అమ్మ, నో ప్రాబ్లమ్. రవి కి ఏమీ పంపను.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/health",
+  "role": "helper",
+  "speak": "ఏమైనా పెయిన్ లేదా హెల్త్ ప్రాబ్లమ్ ఉందా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/meals",
+  "role": "helper",
+  "speak": "ఈరోజు లంచ్ చేశారా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/mood",
+  "role": "helper",
+  "speak": "అమ్మ, మీ మూడ్ ఎలా ఉంది?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/needs",
+  "role": "helper",
+  "speak": "ఏమైనా కావాలా? గ్రోసరీస్, మెడిసిన్స్, బిల్లులు?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/repeat",
+  "role": "helper",
+  "speak": "సారీ, మళ్ళీ చెప్పగలరా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/later",
+  "role": "helper",
+  "speak": "సరే అమ్మ, తర్వాత కాల్ చేస్తాను. టేక్ కేర్.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/emConfirm",
+  "role": "helper",
+  "speak": "అమ్మ, మీకు దెబ్బ తగిలిందా? హెల్ప్ కావాలా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/emergency",
+  "role": "helper",
+  "speak": "అర్థమైంది. ఇప్పుడే రవి, ప్రియ, సురేష్ గారు కి మెసేజ్ చేస్తున్నాను. టెన్షన్ పడకండి, కదలకుండా ఉండండి.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/goodbye",
+  "role": "helper",
+  "speak": "సరే అమ్మ, టేక్ కేర్. రేపు మళ్ళీ కాల్ చేస్తాను.",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/med-bp",
+  "role": "helper",
+  "speak": "ఈరోజు బీపీ టాబ్లెట్ వేసుకున్నారా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/med-sugar",
+  "role": "helper",
+  "speak": "ఈరోజు షుగర్ టాబ్లెట్ వేసుకున్నారా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/confirm-bp-yes-sugar-no",
+  "role": "helper",
+  "speak": "బీపీ టాబ్లెట్ వేసుకున్నారు, షుగర్ టాబ్లెట్ వేసుకోలేదు, కరెక్ట్ నా?",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "te-en/amma-normal-consent",
+  "role": "parent",
+  "speak": "అవును, ఓకే",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-normal-med-bp",
+  "role": "parent",
+  "speak": "హా, బీపీ టాబ్లెట్ వేసుకున్నాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-normal-med-sugar",
+  "role": "parent",
+  "speak": "అయ్యో, షుగర్ టాబ్లెట్ మర్చిపోయాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-normal-health",
+  "role": "parent",
+  "speak": "నీ పెయిన్ ఉంది, మూడు రోజుల నుంచి",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-normal-meals",
+  "role": "parent",
+  "speak": "హా, లంచ్ చేశాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-normal-mood",
+  "role": "parent",
+  "speak": "లోన్లీ గా ఉంది, రవి ని మిస్ అవుతున్నాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-normal-needs",
+  "role": "parent",
+  "speak": "బీపీ స్ట్రిప్స్ అయిపోయాయి",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-normal-confirm",
+  "role": "parent",
+  "speak": "అవును, కరెక్ట్",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "te-en/amma-fall-med-bp",
+  "role": "parent",
+  "speak": "అయ్యో... నేను బాత్రూమ్ లో పడిపోయాను",
+  "voice": "te-IN-ShrutiNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/greeting",
+  "role": "helper",
+  "speak": "नमस्ते माँ! मैं काव्या, अर्जुन की सहायक हूँ। मैं अर्जुन नहीं हूँ। हमारा परिवार शब्द: गुलमोहर।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/introNote",
+  "role": "helper",
+  "speak": "अर्जुन ने आपके लिए एक संदेश भेजा है, सुनिए।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/queuedNote",
+  "role": "helper",
+  "speak": "अर्जुन का एक आवाज़ संदेश है।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/consent",
+  "role": "helper",
+  "speak": "मैं हर शाम आपकी सेहत पूछकर अर्जुन को छोटा संदेश भेजूँगी। आपकी आवाज़ की रिकॉर्डिंग किसी को नहीं भेजूँगी। मैं कभी पैसे, ओटीपी या बैंक जानकारी नहीं माँगूँगी। ठीक है?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/noConsent",
+  "role": "helper",
+  "speak": "ठीक है माँ, कोई बात नहीं। अर्जुन को कुछ नहीं भेजूँगी।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/health",
+  "role": "helper",
+  "speak": "कोई दर्द या तबीयत की परेशानी है?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/meals",
+  "role": "helper",
+  "speak": "आज खाना खाया?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/mood",
+  "role": "helper",
+  "speak": "मन कैसा है माँ?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/needs",
+  "role": "helper",
+  "speak": "कुछ चाहिए? राशन, दवाई, बिल?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/repeat",
+  "role": "helper",
+  "speak": "माफ़ कीजिए, फिर से बोलेंगी?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/later",
+  "role": "helper",
+  "speak": "ठीक है माँ, बाद में बात करते हैं। ध्यान रखना।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/emConfirm",
+  "role": "helper",
+  "speak": "माँ, क्या आपको चोट लगी है? मदद चाहिए?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/emergency",
+  "role": "helper",
+  "speak": "समझ गई। अभी अर्जुन, मीरा, शर्मा जी को बता रही हूँ। घबराइए मत, हिलिए मत।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/goodbye",
+  "role": "helper",
+  "speak": "ठीक है माँ, ध्यान रखना। कल फिर बात करेंगे।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/med-bp",
+  "role": "helper",
+  "speak": "आज बीपी की गोली ली?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/med-sugar",
+  "role": "helper",
+  "speak": "आज शुगर की गोली ली?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/confirm-bp-yes-sugar-no",
+  "role": "helper",
+  "speak": "बीपी की गोली ली, शुगर की गोली नहीं ली, सही है?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi/amma-normal-consent",
+  "role": "parent",
+  "speak": "हाँ, ठीक है",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-normal-med-bp",
+  "role": "parent",
+  "speak": "हाँ, ले ली",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-normal-med-sugar",
+  "role": "parent",
+  "speak": "नहीं, भूल गई",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-normal-health",
+  "role": "parent",
+  "speak": "घुटने में दर्द है, तीन दिन से",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-normal-meals",
+  "role": "parent",
+  "speak": "हाँ, खाना खा लिया",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-normal-mood",
+  "role": "parent",
+  "speak": "अकेलापन लगता है, अर्जुन की याद आती है",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-normal-needs",
+  "role": "parent",
+  "speak": "बीपी स्ट्रिप्स खत्म हो गई",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-normal-confirm",
+  "role": "parent",
+  "speak": "हाँ",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi/amma-fall-med-bp",
+  "role": "parent",
+  "speak": "हाय... मैं बाथरूम में गिर गई",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/greeting",
+  "role": "helper",
+  "speak": "हेलो माँ! मैं काव्या, अर्जुन की हेल्पर हूँ। मैं अर्जुन नहीं हूँ। हमारा फ़ैमिली कोड वर्ड: गुलमोहर।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/introNote",
+  "role": "helper",
+  "speak": "अर्जुन ने आपके लिए एक वॉइस मैसेज भेजा है, सुनिए।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/queuedNote",
+  "role": "helper",
+  "speak": "अर्जुन का एक वॉइस मैसेज है।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/consent",
+  "role": "helper",
+  "speak": "मैं डेली ईवनिंग आपकी हेल्थ पूछकर अर्जुन को छोटा मैसेज भेजूँगी। आपकी वॉइस रिकॉर्डिंग किसी से शेयर नहीं करूँगी। मैं कभी मनी, ओटीपी या बैंक डिटेल्स नहीं माँगूँगी। ओके?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/noConsent",
+  "role": "helper",
+  "speak": "ठीक है माँ, नो प्रॉब्लम। अर्जुन को कुछ नहीं भेजूँगी।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/health",
+  "role": "helper",
+  "speak": "कोई पेन या हेल्थ प्रॉब्लम है?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/meals",
+  "role": "helper",
+  "speak": "आज लंच किया?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/mood",
+  "role": "helper",
+  "speak": "माँ, आपका मूड कैसा है?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/needs",
+  "role": "helper",
+  "speak": "कुछ चाहिए? ग्रोसरी, मेडिसिन, बिल?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/repeat",
+  "role": "helper",
+  "speak": "सॉरी, फिर से बोलेंगी?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/later",
+  "role": "helper",
+  "speak": "ठीक है माँ, बाद में कॉल करती हूँ। टेक केयर।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/emConfirm",
+  "role": "helper",
+  "speak": "माँ, क्या आपको चोट लगी है? हेल्प चाहिए?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/emergency",
+  "role": "helper",
+  "speak": "समझ गई। अभी अर्जुन, मीरा, शर्मा जी को मैसेज कर रही हूँ। टेंशन मत लीजिए, हिलिए मत।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/goodbye",
+  "role": "helper",
+  "speak": "ठीक है माँ, टेक केयर। कल फिर कॉल करूँगी।",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/med-bp",
+  "role": "helper",
+  "speak": "आज बीपी की टैबलेट ली?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/med-sugar",
+  "role": "helper",
+  "speak": "आज शुगर की टैबलेट ली?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/confirm-bp-yes-sugar-no",
+  "role": "helper",
+  "speak": "बीपी की टैबलेट ली, शुगर की टैबलेट नहीं ली, करेक्ट?",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-10%",
+  "pitch": "+0Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-consent",
+  "role": "parent",
+  "speak": "हाँ, ओके",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-med-bp",
+  "role": "parent",
+  "speak": "हाँ, बीपी की टैबलेट ले ली",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-med-sugar",
+  "role": "parent",
+  "speak": "नहीं, शुगर की टैबलेट भूल गई",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-health",
+  "role": "parent",
+  "speak": "नी पेन है, तीन दिन से",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-meals",
+  "role": "parent",
+  "speak": "हाँ, लंच कर लिया",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-mood",
+  "role": "parent",
+  "speak": "लोनली फ़ील होता है, अर्जुन की याद आती है",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-needs",
+  "role": "parent",
+  "speak": "बीपी स्ट्रिप्स खत्म हो गई",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-normal-confirm",
+  "role": "parent",
+  "speak": "हाँ, करेक्ट",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ },
+ {
+  "key": "hi-en/amma-fall-med-bp",
+  "role": "parent",
+  "speak": "हाय... मैं बाथरूम में गिर गई",
+  "voice": "hi-IN-SwaraNeural",
+  "rate": "-15%",
+  "pitch": "-25Hz"
+ }
+]

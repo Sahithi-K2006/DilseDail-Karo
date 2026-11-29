@@ -4,7 +4,7 @@ import type { YesNo } from "./types.ts";
  * Multilingual keyword matching (English, Hindi, Telugu; native script and romanised).
  * "word"   = whole token
  * "pre*"   = token starting with pre (Telugu/Hindi verbs inflect at the end)
- * "two words" = substring of the whole utterance
+ * "two words" = phrase starting at a word boundary
  */
 export function norm(text: string) {
   return text.toLowerCase().normalize("NFC").replace(/[’‘]/g, "'");
@@ -13,8 +13,10 @@ export function norm(text: string) {
 export function has(text: string, keys: readonly string[]) {
   const n = norm(text);
   const tokens = n.split(/[^\p{L}\p{M}\p{N}']+/u).filter(Boolean);
+  const joined = ` ${tokens.join(" ")}`;
+  // Phrases must start at a word boundary ("కాలు నొప్పి" must not match inside "మోకాలు నొప్పి") but may end mid-word ("gir gay" -> "gir gayi").
   return keys.some((k) =>
-    k.includes(" ") ? n.includes(k) : k.endsWith("*") ? tokens.some((t) => t.startsWith(k.slice(0, -1))) : tokens.includes(k),
+    k.includes(" ") ? joined.includes(` ${k}`) : k.endsWith("*") ? tokens.some((t) => t.startsWith(k.slice(0, -1))) : tokens.includes(k),
   );
 }
 

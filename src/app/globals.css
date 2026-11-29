@@ -91,3 +91,28 @@ body::before {
   0%, 100% { transform: scaleY(0.25); }
   50% { transform: scaleY(1); }
 }
+
+/* Speaking avatar */
+.speaking-pulse {
+  animation: speak 1.4s ease-out infinite;
+}
+@keyframes speak {
+  0% { box-shadow: 0 0 0 0 rgba(232, 163, 61, 0.55); }
+  100% { box-shadow: 0 0 0 10px rgba(232, 163, 61, 0); }
+}
+
+/* Scroll reveal and tilt cards */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 900ms var(--ease-slow), transform 900ms var(--ease-slow);
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.tilt {
+  transition: transform 500ms var(--ease-slow);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
