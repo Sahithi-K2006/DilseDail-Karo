@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { Suspense } from "react";
 import { CallSimulator } from "./CallSimulator";
 
 /** Lists the clips present in /public/audio at build time, so the client never requests a missing file. */
@@ -17,5 +18,9 @@ function availableClips() {
 }
 
 export default function CallPage() {
-  return <CallSimulator clips={availableClips()} />;
+  return (
+    <Suspense>
+      <CallSimulator clips={availableClips()} />
+    </Suspense>
+  );
 }

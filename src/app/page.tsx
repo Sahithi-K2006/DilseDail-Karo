@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Phone, MessageSquareText, HeartHandshake, ShieldCheck, Mic, Lock, KeyRound, Ban } from "lucide-react";
 
@@ -26,9 +27,11 @@ const safety = [
   { icon: Ban, title: "Never asks for money", body: "Any message mentioning money, OTPs, PINs, UPI or links is blocked before it leaves." },
 ];
 
+export const metadata: Metadata = { title: "Dil Se Dial Karo" };
+
 export default function Landing() {
   return (
-    <main className="overflow-x-hidden">
+    <main id="main" className="overflow-x-hidden">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
         <span className="font-display text-xl font-semibold tracking-tight">Dil Se Dial Karo</span>
         <Link href="/app" className="text-sm font-semibold underline decoration-marigold decoration-2 underline-offset-4 hover:text-terracotta">
@@ -133,6 +136,35 @@ export default function Landing() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      {/* Honest about the prototype */}
+      <section className="mx-auto max-w-6xl px-5 pt-24 sm:px-8">
+        <div className="grid gap-10 md:grid-cols-12">
+          <h2 className="font-display text-4xl leading-tight md:col-span-4">What&rsquo;s real in this prototype</h2>
+          <div className="grid gap-8 sm:grid-cols-2 md:col-span-7 md:col-start-6">
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-leaf">Real</h3>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed text-ink-soft">
+                <li>The voice conversation in your browser, in Telugu, Hindi or English</li>
+                <li>AI summary, with an on-device fallback</li>
+                <li>The summary arriving on your WhatsApp</li>
+                <li>Emergency alerts to the whole family on WhatsApp</li>
+                <li>Your WhatsApp voice note played on the next call</li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-terracotta">Simulated</h3>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed text-ink-soft">
+                <li>
+                  The phone call itself runs in a browser &ldquo;call simulator&rdquo;. In production it is a normal phone call through a telephony API
+                  (Exotel or Twilio Voice).
+                </li>
+                <li>The seven days of history on the Trends screen are sample data until real calls replace them.</li>
+              </ul>
+            </div>
+          </div>
         </div>
       </section>
 

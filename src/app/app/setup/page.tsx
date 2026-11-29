@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Eye, EyeOff, Mic, Plus, Square, Trash2, RotateCcw, Check } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -79,7 +80,8 @@ export default function SetupPage() {
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-terracotta">Family setup</p>
         <h1 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">Tell us about {draft.callName || "your parent"}.</h1>
         <p className="mt-4 text-lg leading-relaxed text-ink-soft">
-          Filled in with the demo family. Change anything and save; it stays in this browser.
+          Filled in with the demo family. Change anything and save. Want to see it work first?{" "}
+          <Link href="/app/call?demo=1" className="font-semibold text-ink underline decoration-marigold decoration-2 underline-offset-4">Run the demo call</Link>.
         </p>
       </header>
 

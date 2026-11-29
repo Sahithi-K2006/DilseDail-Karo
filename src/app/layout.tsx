@@ -7,8 +7,8 @@ const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 const telugu = Noto_Sans_Telugu({ subsets: ["telugu"], variable: "--font-noto-telugu" });
 const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-noto-devanagari" });
 
+// Title is set per page: the landing page's metadata, and the app's Nav for each screen.
 export const metadata: Metadata = {
-  title: "Dil Se Dial Karo",
   description: "A voice-first evening check-in for parents who live alone. It doesn't replace your call. It makes sure your call matters.",
 };
 

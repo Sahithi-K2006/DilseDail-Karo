@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Phone, PhoneMissed, PhoneOff, Play, Send, Siren, Volume2, VolumeX, TriangleAlert } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -84,6 +85,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   const tracked = useMessages([result?.message, ...(emergency?.alerts ?? []).map((a) => a.message), missed?.message]);
 
   const runId = useRef(0);
+  const phoneRef = useRef<HTMLElement>(null);
   const startedAt = useRef(0);
   const answerRef = useRef<((t: string) => void) | null>(null);
   const recRef = useRef<Recog | null>(null);
@@ -159,6 +161,8 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
 
       setFam(f);
       setMissed(null);
+      // On phones the controls sit above the phone: bring the call into view.
+      if (window.innerWidth < 1024) phoneRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       setIsDemo(!!demo);
       setPhase("running");
       setTurns([]);
@@ -371,11 +375,14 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   );
 
   // "Run the demo" from the landing page arrives as ?demo=1 (or ?demo=fall).
+  // Cleared after starting, so the same link starts a fresh demo when clicked again.
+  const demoParam = useSearchParams().get("demo");
+  const router = useRouter();
   useEffect(() => {
-    if (!store.loaded) return;
-    const d = new URLSearchParams(window.location.search).get("demo");
-    if (d) start(d === "fall" ? "fall" : "normal");
-  }, [store.loaded, start]);
+    if (!store.loaded || !demoParam) return;
+    start(demoParam === "fall" ? "fall" : "normal");
+    router.replace("/app/call", { scroll: false });
+  }, [store.loaded, demoParam, start, router]);
 
   const hangUp = () => {
     runId.current++;
@@ -416,9 +423,35 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   const btn = "inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold transition-colors duration-500 disabled:opacity-50";
 
   return (
-    <div className="rise mx-auto grid max-w-6xl gap-10 lg:grid-cols-[370px_1fr] lg:gap-14">
+    <div className="rise mx-auto grid max-w-6xl gap-10 lg:grid-cols-[370px_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-8">
+      {/* Title and demo controls (first on phones, top-right on desktop) */}
+      <section className="min-w-0 space-y-6 lg:col-start-2 lg:row-start-1">
+        <header>
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-terracotta">Call simulator</p>
+          <h1 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">The evening call</h1>
+          <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink-soft">
+            Call {store.family.callName} yourself and answer in their place, or play a scripted demo. The demos need no microphone and no keys.
+          </p>
+        </header>
+
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => start("normal")} className={`${btn} bg-terracotta text-paper hover:bg-terracotta-deep`}>
+            <Play aria-hidden className="size-4" /> Demo: a normal evening
+          </button>
+          <button type="button" onClick={() => start("fall")} className={`${btn} border-2 border-ink px-5 py-2.5 hover:bg-ink hover:text-paper`}>
+            <Siren aria-hidden className="size-4" /> Demo: a fall
+          </button>
+          <button type="button" onClick={simulateMissed} className={`${btn} border-2 border-ink/30 px-5 py-2.5 hover:border-ink`}>
+            <PhoneMissed aria-hidden className="size-4" /> Simulate no answer
+          </button>
+          <button type="button" onClick={() => setSoundOn((x) => !x)} aria-pressed={soundOn} className={`${btn} px-4 text-ink-soft hover:text-ink`}>
+            {soundOn ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />} Sound {soundOn ? "on" : "off"}
+          </button>
+        </div>
+      </section>
+
       {/* Amma's phone */}
-      <section aria-label={`${fam.callName}'s phone`} className="mx-auto w-full max-w-[370px] lg:sticky lg:top-8 lg:self-start">
+      <section ref={phoneRef} aria-label={`${fam.callName}'s phone`} className="mx-auto w-full max-w-[370px] scroll-mt-4 lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
         <div className="rounded-[2.75rem] bg-ink p-2.5 shadow-[0_30px_60px_-30px_rgba(30,27,24,0.7)]">
           <div className="flex min-h-[620px] flex-col rounded-[2.25rem] bg-indigo-night px-6 pb-7 pt-8 text-paper">
             <div className="text-center">
@@ -493,31 +526,8 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         </p>
       </section>
 
-      {/* Controls, transcript, result */}
-      <section className="min-w-0 space-y-8">
-        <header>
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-terracotta">Call simulator</p>
-          <h1 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">The evening call</h1>
-          <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink-soft">
-            Call {store.family.callName} yourself and answer in their place, or play a scripted demo. The demos need no microphone and no keys.
-          </p>
-        </header>
-
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => start("normal")} className={`${btn} bg-terracotta text-paper hover:bg-terracotta-deep`}>
-            <Play aria-hidden className="size-4" /> Demo: a normal evening
-          </button>
-          <button type="button" onClick={() => start("fall")} className={`${btn} border-2 border-ink px-5 py-2.5 hover:bg-ink hover:text-paper`}>
-            <Siren aria-hidden className="size-4" /> Demo: a fall
-          </button>
-          <button type="button" onClick={simulateMissed} className={`${btn} border-2 border-ink/30 px-5 py-2.5 hover:border-ink`}>
-            <PhoneMissed aria-hidden className="size-4" /> Simulate no answer
-          </button>
-          <button type="button" onClick={() => setSoundOn((x) => !x)} aria-pressed={soundOn} className={`${btn} px-4 text-ink-soft hover:text-ink`}>
-            {soundOn ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />} Sound {soundOn ? "on" : "off"}
-          </button>
-        </div>
-
+      {/* Transcript, statuses, result */}
+      <section className="min-w-0 space-y-8 lg:col-start-2 lg:row-start-2">
         {voice === "unsupported" && (
           <p role="status" className="flex gap-3 rounded-xl bg-paper-deep p-4 text-sm leading-relaxed">
             <TriangleAlert aria-hidden className="size-5 shrink-0 text-terracotta" />
