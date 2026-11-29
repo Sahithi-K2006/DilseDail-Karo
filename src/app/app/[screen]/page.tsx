@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { screens } from "@/lib/screens";
 
 export function generateStaticParams() {
-  return screens.filter((s) => s.phase > 2).map(({ slug }) => ({ screen: slug }));
+  return screens.filter((s) => s.phase > 3).map(({ slug }) => ({ screen: slug }));
 }
 
 export const dynamicParams = false;

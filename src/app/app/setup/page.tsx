@@ -40,6 +40,7 @@ export default function SetupPage() {
   const [draft, setDraft] = useState<Family>(store.family);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
+  const [serverFailed, setServerFailed] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const recorder = useRecorder(60);
 
@@ -54,7 +55,7 @@ export default function SetupPage() {
   };
   const err = (path: string) => errors[path];
 
-  function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault();
     const r = familySchema.safeParse({ ...draft, conditions: draft.conditions.map((c) => c.trim()).filter(Boolean) });
     if (!r.success) {
@@ -67,6 +68,8 @@ export default function SetupPage() {
     setErrors({});
     store.update({ family: r.data });
     setSaved(true);
+    const res = await fetch("/api/family", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ family: r.data }) }).catch(() => null);
+    setServerFailed(!res?.ok);
   }
 
   return (
@@ -210,7 +213,7 @@ export default function SetupPage() {
           <RotateCcw aria-hidden className="size-4" /> Reset to demo family
         </button>
         <p aria-live="polite" className="text-sm font-semibold">
-          {saved && <span className="inline-flex items-center gap-1 text-leaf"><Check aria-hidden className="size-4" /> Saved</span>}
+          {saved && <span className="inline-flex items-center gap-1 text-leaf"><Check aria-hidden className="size-4" /> Saved{serverFailed ? " in this browser (server copy failed)" : ""}</span>}
           {Object.keys(errors).length > 0 && <span className="text-terracotta-deep">Please fix the highlighted fields.</span>}
         </p>
       </div>

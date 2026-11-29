@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Phone, PhoneOff, Play, Send, Siren, Volume2, VolumeX, TriangleAlert } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -8,7 +9,7 @@ import { clipNames, confirmLine, line, speechLang, type Line, type LineKey, type
 import { detectEmergency, isStop, yesNo } from "@/lib/keywords";
 import { extractLocal } from "@/lib/extract-local";
 import { getRecognition, listenOnce, playUrl, stopSound, tts } from "@/lib/voice";
-import type { CallRecord, EmergencyEvent, Family, Lang, Outcome, QKey, Turn, YesNo } from "@/lib/types";
+import type { CallRecord, Consent, EmergencyEvent, Extraction, Fallback, Family, Lang, Outcome, QKey, Turn, YesNo } from "@/lib/types";
 import { SummaryCard } from "@/components/SummaryCard";
 
 class Cancelled extends Error {}
@@ -31,6 +32,23 @@ const outcomeText: Record<Outcome, string> = {
   emergency: "Emergency: call stopped, family to be alerted",
   "no-consent": "No consent given",
 };
+/** AI summary from /api/extract; the on-device extractor if the network or server fails. */
+async function summarise(turns: Turn[], f: Family): Promise<{ extraction: Extraction; source: "llm" | "local"; fallback?: Fallback }> {
+  const medicines = f.medicines.map((m) => m.name);
+  try {
+    const r = await fetch("/api/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ turns, medicines, callName: f.callName }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (r.ok) return await r.json();
+  } catch {
+    /* offline or timed out */
+  }
+  return { extraction: extractLocal(turns, medicines, f.callName), source: "local", fallback: "error" };
+}
+
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
 export function CallSimulator({ clips }: { clips: Record<string, string> }) {
@@ -38,7 +56,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   const storeRef = useRef(store);
   storeRef.current = store;
 
-  const [phase, setPhase] = useState<"idle" | "running" | "ended">("idle");
+  const [phase, setPhase] = useState<"idle" | "running" | "summarising" | "ended">("idle");
   const [fam, setFam] = useState<Family>(store.family);
   const [isDemo, setIsDemo] = useState(false);
   const [caption, setCaption] = useState<Line | null>(null);
@@ -122,6 +140,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
       };
       const firstCall = demo ? demo.firstCall : !s.consent;
       let consented = !firstCall;
+      let newConsent: Consent | null = null;
       const log: Turn[] = [];
       startedAt.current = Date.now();
 
@@ -212,22 +231,33 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         return text;
       };
 
-      const endCall = (outcome: Outcome) => {
+      const endCall = async (outcome: Outcome) => {
         if (runId.current !== id) return;
-        const extraction = consented || outcome === "emergency" ? extractLocal(log, f.medicines.map((m) => m.name), f.callName) : null;
+        setPhase("summarising");
+        setActivity(null);
+        const durationSec = Math.round((Date.now() - startedAt.current) / 1000);
+        // No consent: no summary. Emergencies are always summarised so the family knows what happened.
+        const x = consented || outcome === "emergency" ? await summarise(log, f) : null;
+        if (runId.current !== id) return;
         const rec: CallRecord = {
           id: crypto.randomUUID(),
           at: new Date(startedAt.current).toISOString(),
-          durationSec: Math.round((Date.now() - startedAt.current) / 1000),
+          durationSec,
           outcome,
           demo: !!demo,
-          turns: log,
-          extraction,
+          source: x?.source ?? "local",
+          ...(x?.fallback ? { fallback: x.fallback } : {}),
+          extraction: x?.extraction ?? null,
         };
         storeRef.current.update((st) => ({ calls: [rec, ...st.calls].slice(0, 30) }));
         setResult(rec);
         setPhase("ended");
-        setActivity(null);
+        // Server copy: summary only, never the transcript.
+        fetch("/api/calls", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ call: rec, ...(newConsent ? { consent: newConsent } : {}) }),
+        }).catch(() => {});
       };
 
       // Emergency words stop the normal flow immediately.
@@ -281,7 +311,10 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
             throw new EndCall("no-consent");
           }
           consented = true;
-          if (!demo) storeRef.current.update({ consent: { at: new Date().toISOString(), words: a } });
+          if (!demo) {
+            newConsent = { at: new Date().toISOString(), words: a.slice(0, 200) };
+            storeRef.current.update({ consent: newConsent });
+          }
         }
         const meds: { name: string; taken: YesNo }[] = [];
         for (const m of f.medicines) meds.push({ name: m.name, taken: yesNo(await ask("med", "med", m.name)) });
@@ -460,6 +493,10 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           </div>
         )}
 
+        {phase === "summarising" && (
+          <p role="status" className="text-sm font-semibold text-ink-soft">Writing {fam.childName}&rsquo;s summary…</p>
+        )}
+
         {result && (
           <div className="space-y-4">
             <p className="text-sm font-semibold">
@@ -468,7 +505,10 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
             {result.extraction ? (
               <>
                 <SummaryCard x={result.extraction} callName={fam.callName} />
-                <p className="text-sm text-ink-soft">Built by the on-device extractor. Not sent yet: the WhatsApp message to {fam.childName} is added in Phase 4.</p>
+                <p className="text-sm text-ink-soft">
+                  {result.source === "llm" ? "Summarised by AI." : "Summarised by the on-device extractor."}{" "}
+                  <Link href="/app/summary" className="font-semibold text-ink underline decoration-marigold decoration-2 underline-offset-4">See the message to {fam.childName}</Link>
+                </p>
               </>
             ) : (
               <p className="rounded-xl bg-paper-deep p-4 text-sm leading-relaxed">

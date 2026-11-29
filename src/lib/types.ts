@@ -43,18 +43,37 @@ export const extractionSchema = z.strictObject({
 export type Extraction = z.infer<typeof extractionSchema>;
 export type YesNo = z.infer<typeof tri>;
 
-export type QKey = "consent" | "med" | "health" | "meals" | "mood" | "needs" | "confirm" | "emConfirm";
-export type Turn = { role: "helper" | "parent"; key: QKey | null; text: string; native?: string; med?: string };
+export const qkeys = ["consent", "med", "health", "meals", "mood", "needs", "confirm", "emConfirm"] as const;
+export type QKey = (typeof qkeys)[number];
+export const turnSchema = z.strictObject({
+  role: z.enum(["helper", "parent"]),
+  key: z.enum(qkeys).nullable(),
+  text: z.string().max(600),
+  native: z.string().max(600).optional(),
+  med: z.string().max(30).optional(),
+});
+export type Turn = z.infer<typeof turnSchema>;
 
-export type Outcome = "completed" | "ended-early" | "emergency" | "no-consent";
-export type CallRecord = {
-  id: string;
-  at: string;
-  durationSec: number;
-  outcome: Outcome;
-  demo: boolean;
-  turns: Turn[];
-  extraction: Extraction | null;
-};
-export type Consent = { at: string; words: string };
+export const outcomes = ["completed", "ended-early", "emergency", "no-consent"] as const;
+export type Outcome = (typeof outcomes)[number];
+
+/** Why the AI summary wasn't used, shown in the UI so a fallback is never silent. */
+export const fallbacks = ["no-key", "timeout", "invalid", "error"] as const;
+export type Fallback = (typeof fallbacks)[number];
+
+/** What gets stored about a call: the derived summary only, never audio or the raw transcript. */
+export const callRecordSchema = z.strictObject({
+  id: z.uuid(),
+  at: z.iso.datetime(),
+  durationSec: z.number().int().min(0).max(3600),
+  outcome: z.enum(outcomes),
+  demo: z.boolean(),
+  source: z.enum(["llm", "local"]),
+  fallback: z.enum(fallbacks).optional(),
+  extraction: extractionSchema.nullable(),
+});
+export type CallRecord = z.infer<typeof callRecordSchema>;
+
+export const consentSchema = z.strictObject({ at: z.iso.datetime(), words: z.string().trim().min(1).max(200) });
+export type Consent = z.infer<typeof consentSchema>;
 export type EmergencyEvent = { at: string; words: string };

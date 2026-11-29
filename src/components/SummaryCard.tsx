@@ -1,9 +1,9 @@
-import { Check, X, CircleHelp, HeartHandshake } from "lucide-react";
+import { Check, X, CircleHelp, HeartHandshake, Phone } from "lucide-react";
 import type { Extraction } from "@/lib/types";
 
 const moodLabel = { good: "Sounded cheerful", okay: "Sounded okay", low: "Sounded low", unclear: "Mood unclear" };
 
-export function SummaryCard({ x, callName }: { x: Extraction; callName: string }) {
+export function SummaryCard({ x, callName, points, phone }: { x: Extraction; callName: string; points?: string[]; phone?: string }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-white/80 p-6 ring-1 ring-ink/10">
@@ -26,9 +26,21 @@ export function SummaryCard({ x, callName }: { x: Extraction; callName: string }
         <p className="mt-5 border-t border-ink/10 pt-4 text-sm leading-relaxed text-ink-soft">{x.summary_en}</p>
       </div>
       {x.nudge && (
-        <div className="flex gap-4 rounded-2xl bg-marigold/25 p-5 ring-1 ring-marigold">
-          <HeartHandshake aria-hidden className="mt-0.5 size-6 shrink-0 text-terracotta-deep" />
-          <p className="font-display text-lg leading-snug">{x.nudge}</p>
+        <div className="rounded-2xl bg-marigold/25 p-5 ring-1 ring-marigold">
+          <div className="flex gap-4">
+            <HeartHandshake aria-hidden className="mt-0.5 size-6 shrink-0 text-terracotta-deep" />
+            <p className="font-display text-lg leading-snug">{x.nudge}</p>
+          </div>
+          {points && points.length > 0 && (
+            <ul className="mt-4 list-disc space-y-1.5 pl-10 text-[15px] leading-snug">
+              {points.map((p) => <li key={p}>{p}</li>)}
+            </ul>
+          )}
+          {phone && (
+            <a href={`tel:${phone.replace(/\s/g, "")}`} className="ml-10 mt-4 inline-flex items-center gap-2 rounded-full bg-terracotta px-5 py-2.5 font-semibold text-paper hover:bg-terracotta-deep">
+              <Phone aria-hidden className="size-4" /> Call {callName} now
+            </a>
+          )}
         </div>
       )}
       <p className="text-xs text-ink-soft">Flags say &ldquo;worth checking&rdquo;. Dil Se Dial Karo never diagnoses or prescribes.</p>

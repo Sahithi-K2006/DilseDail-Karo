@@ -1,0 +1,34 @@
+// Optional. With no DATABASE_URL the app keeps data in server memory ("Demo storage").
+// After setting DATABASE_URL run once: npx prisma db push
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ponytail: one family per deployment; add accounts + familyId foreign keys for multi-family.
+model Family {
+  id           String    @id
+  data         Json?
+  consentAt    DateTime?
+  consentWords String?
+  updatedAt    DateTime  @updatedAt
+}
+
+// Summaries only. Audio and raw transcripts are never stored.
+model Call {
+  id          String   @id
+  at          DateTime
+  durationSec Int
+  outcome     String
+  demo        Boolean
+  source      String
+  extraction  Json?
+  createdAt   DateTime @default(now())
+
+  @@index([at])
+}

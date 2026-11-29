@@ -55,3 +55,22 @@ test("never guesses: silence and a 'no' to the confirmation become unclear", () 
   assert.equal(x.mood, "unclear");
   assert.ok(x.unclear.includes("BP tablet"));
 });
+
+test("WhatsApp summary matches the brief and stays under 60 words", async () => {
+  const { summaryMessage, talkingPoints } = await import("./message.ts");
+  const x = extractLocal(
+    [p("med", "Haa", "BP"), p("med", "marchipoyanu", "Sugar"), p("health", "mokalu noppi moodu rojulu"), p("meals", "haa"), p("mood", "ontariga undi"), p("needs", "BP strips")],
+    ["BP", "Sugar"],
+  );
+  const msg = summaryMessage(x, "Amma", new Date("2026-11-29T19:58:00+05:30"));
+  assert.equal(msg, [
+    "Dil Se Dial Karo: Amma's update (29 Nov)",
+    "✅ BP tablet  ❌ Sugar tablet",
+    "⚠️ Knee pain, day 3",
+    "🛒 Needs: BP strips",
+    "💛 Sounded low, misses you. Call tonight?",
+    "Reply with a voice note and Amma will hear it on tomorrow's call.",
+  ].join("\n"));
+  assert.ok(msg.split(/\s+/).length < 60);
+  assert.equal(talkingPoints(x, "Amma").length, 2);
+});
