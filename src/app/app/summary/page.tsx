@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { useRecorder } from "@/lib/voice";
 import { summaryMessage, talkingPoints } from "@/lib/message";
 import { SummaryCard } from "@/components/SummaryCard";
+import { StatusChip, useMessages } from "@/components/MessageStatus";
 import { demoFamily } from "@/lib/demoData";
 import type { CallRecord } from "@/lib/types";
 
@@ -28,6 +29,7 @@ export default function SummaryPage() {
   const store = useStore();
   const recorder = useRecorder(60);
   const call = store.calls.find((c) => c.extraction);
+  const tracked = useMessages([call?.message]);
   // Demo calls always use the demo family; real calls use the saved one.
   const fam = call?.demo ? demoFamily : store.family;
 
@@ -65,19 +67,25 @@ export default function SummaryPage() {
         <aside className="space-y-8">
           <section aria-labelledby="msg">
             <h2 id="msg" className="font-display text-2xl">Message to {fam.childName}</h2>
-            <p className="mt-1 text-sm text-ink-soft">Exactly what goes to {fam.childWhatsApp} on WhatsApp.</p>
+            <p className="mt-1 text-sm text-ink-soft">Exactly what goes to {fam.childName}&rsquo;s verified WhatsApp. Delivery status comes from the provider.</p>
             <div className="mt-4 rounded-2xl rounded-tl-sm bg-white p-5 shadow-[0_14px_30px_-20px_rgba(30,27,24,0.5)] ring-1 ring-ink/10">
               <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{message}</p>
               <p className="mt-3 text-right text-xs text-ink-soft">{message.split(/\s+/).length} words</p>
             </div>
-            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-paper-deep px-3 py-1.5 text-xs font-semibold">
-              <span className="size-2 rounded-full bg-ink-soft" aria-hidden /> Not sent: WhatsApp delivery is added in Phase 4
-            </p>
+            <div className="mt-3">
+              {call.message ? (
+                <StatusChip m={tracked.msgs[call.message.id] ?? call.message} onRetry={tracked.retry} />
+              ) : (
+                <p className="text-sm text-ink-soft">Not sent. {call.skipped ?? "This call was made before WhatsApp was connected."}</p>
+              )}
+            </div>
           </section>
 
           <section aria-labelledby="reply">
             <h2 id="reply" className="font-display text-2xl">Reply with your voice</h2>
-            <p className="mt-1 text-sm text-ink-soft">{fam.callName} hears it right after the greeting on the next call. It&rsquo;s deleted once played.</p>
+            <p className="mt-1 text-sm text-ink-soft">
+              {fam.callName} hears it right after the greeting on the next call, and it&rsquo;s deleted once played. You can also send a voice note to the WhatsApp number.
+            </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               {recorder.state === "recording" ? (
                 <button type="button" onClick={recorder.stop} className="inline-flex items-center gap-2 rounded-full bg-terracotta px-5 py-2.5 font-semibold text-paper">

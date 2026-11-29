@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Phone, PhoneOff, Play, Send, Siren, Volume2, VolumeX, TriangleAlert } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneMissed, PhoneOff, Play, Send, Siren, Volume2, VolumeX, TriangleAlert } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { demoFamily, scenarios, type Scenario, type ScenarioId } from "@/lib/demoData";
 import { clipNames, confirmLine, line, speechLang, type Line, type LineKey, type Vars } from "@/lib/i18n";
-import { detectEmergency, isStop, yesNo } from "@/lib/keywords";
+import { detectEmergency, emergencyKind, isStop, yesNo } from "@/lib/keywords";
 import { extractLocal } from "@/lib/extract-local";
 import { getRecognition, listenOnce, playUrl, stopSound, tts } from "@/lib/voice";
-import type { CallRecord, Consent, EmergencyEvent, Extraction, Fallback, Family, Lang, Outcome, QKey, Turn, YesNo } from "@/lib/types";
+import type { Alert, CallRecord, Consent, EmergencyEvent, Extraction, Fallback, PublicMessage, Family, Lang, Outcome, QKey, Turn, YesNo } from "@/lib/types";
 import { SummaryCard } from "@/components/SummaryCard";
+import { StatusChip, useMessages } from "@/components/MessageStatus";
+import type { StoredCall } from "@/lib/store";
 
 class Cancelled extends Error {}
 class EndCall extends Error {
@@ -49,6 +51,15 @@ async function summarise(turns: Turn[], f: Family): Promise<{ extraction: Extrac
   return { extraction: extractLocal(turns, medicines, f.callName), source: "local", fallback: "error" };
 }
 
+async function post<T>(url: string, body?: unknown): Promise<T | null> {
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return await r.json();
+  } catch {
+    return null;
+  }
+}
+
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
 export function CallSimulator({ clips }: { clips: Record<string, string> }) {
@@ -63,12 +74,14 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
   const [said, setSaid] = useState<{ native?: string; text: string } | null>(null);
   const [activity, setActivity] = useState<Activity>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [result, setResult] = useState<CallRecord | null>(null);
+  const [result, setResult] = useState<StoredCall | null>(null);
   const [emergency, setEmergency] = useState<EmergencyEvent | null>(null);
   const [voice, setVoice] = useState<"unknown" | "ok" | "unsupported" | "denied">("unknown");
   const [soundOn, setSoundOn] = useState(true);
   const [elapsed, setElapsed] = useState(0);
   const [typed, setTyped] = useState("");
+  const [missed, setMissed] = useState<{ step: string; message?: PublicMessage; error?: string } | null>(null);
+  const tracked = useMessages([result?.message, ...(emergency?.alerts ?? []).map((a) => a.message), missed?.message]);
 
   const runId = useRef(0);
   const startedAt = useRef(0);
@@ -145,6 +158,7 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
       startedAt.current = Date.now();
 
       setFam(f);
+      setMissed(null);
       setIsDemo(!!demo);
       setPhase("running");
       setTurns([]);
@@ -179,9 +193,10 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
       const playNote = async (url: string) => {
         check();
         setActivity("speaking");
-        if (soundRef.current) await playUrl(url);
+        const played = soundRef.current && (await playUrl(url));
         check();
         setActivity(null);
+        return played;
       };
 
       const waitAnswer = (maxMs?: number) =>
@@ -252,19 +267,27 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
         storeRef.current.update((st) => ({ calls: [rec, ...st.calls].slice(0, 30) }));
         setResult(rec);
         setPhase("ended");
-        // Server copy: summary only, never the transcript.
-        fetch("/api/calls", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ call: rec, ...(newConsent ? { consent: newConsent } : {}) }),
-        }).catch(() => {});
+        // Server keeps the summary (never the transcript) and sends it to the child's WhatsApp.
+        const r = await post<{ message?: PublicMessage | null; skipped?: string; error?: string }>("/api/calls", {
+          call: rec,
+          ...(newConsent ? { consent: newConsent } : {}),
+        });
+        const patch = r ? { message: r.message ?? null, skipped: r.skipped ?? r.error } : { message: null, skipped: "Couldn't reach the server, so nothing was sent." };
+        storeRef.current.update((st) => ({ calls: st.calls.map((c) => (c.id === rec.id ? { ...c, ...patch } : c)) }));
+        setResult((cur) => (cur?.id === rec.id ? { ...cur, ...patch } : cur));
       };
 
       // Emergency words stop the normal flow immediately.
       const raise = async (words: string): Promise<never> => {
-        const ev = { at: new Date().toISOString(), words };
+        const ev: EmergencyEvent = { at: new Date().toISOString(), words };
         setEmergency(ev);
         storeRef.current.update((st) => ({ emergencies: [ev, ...st.emergencies].slice(0, 20) }));
+        // Alerts go out while the helper is still speaking.
+        post<{ alerts?: Alert[]; error?: string }>("/api/emergency", { at: ev.at, kind: emergencyKind(words) }).then((r) => {
+          const done: EmergencyEvent = r?.alerts ? { ...ev, alerts: r.alerts } : { ...ev, error: r?.error ?? "Couldn't reach the server, so no alerts were sent." };
+          setEmergency((cur) => (cur?.at === ev.at ? done : cur));
+          storeRef.current.update((st) => ({ emergencies: st.emergencies.map((e) => (e.at === ev.at ? done : e)) }));
+        });
         await say("emergency");
         throw new EndCall("emergency");
       };
@@ -298,6 +321,14 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           await say("queuedNote");
           await playNote(s.queuedNote);
           storeRef.current.update({ queuedNote: null }); // deleted once played
+        }
+        if (!demo) {
+          // Voice notes the family sent on WhatsApp.
+          const r = await fetch("/api/notes").then((x) => x.json()).catch(() => null);
+          for (const n of (r?.notes ?? []).slice(0, 1) as { id: string }[]) {
+            await say("queuedNote");
+            if (await playNote(`/api/notes/${n.id}`)) fetch(`/api/notes/${n.id}`, { method: "DELETE" }).catch(() => {}); // deleted once played
+          }
         }
         if (firstCall) {
           if (s.introNote) {
@@ -355,6 +386,21 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
     setActivity(null);
     setCaption(null);
     setSaid(null);
+  };
+
+  /** No answer: retry once after a short wait, then tell the child on WhatsApp. */
+  const simulateMissed = async () => {
+    hangUp();
+    setResult(null);
+    setEmergency(null);
+    for (const step of ["Calling… no answer.", "Trying again in a moment…", "Calling again… no answer."]) {
+      setMissed({ step });
+      await sleep(2500);
+    }
+    setMissed({ step: `Letting ${fam.childName} know on WhatsApp…` });
+    const r = await post<{ message?: PublicMessage; error?: string }>("/api/missed");
+    const step = `${fam.callName} didn't pick up, even after a retry.`;
+    setMissed(r?.message ? { step, message: r.message } : { step, error: r?.error ?? "Couldn't reach the server, so nothing was sent." });
   };
 
   const submitTyped = (e: React.FormEvent) => {
@@ -464,6 +510,9 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           <button type="button" onClick={() => start("fall")} className={`${btn} border-2 border-ink px-5 py-2.5 hover:bg-ink hover:text-paper`}>
             <Siren aria-hidden className="size-4" /> Demo: a fall
           </button>
+          <button type="button" onClick={simulateMissed} className={`${btn} border-2 border-ink/30 px-5 py-2.5 hover:border-ink`}>
+            <PhoneMissed aria-hidden className="size-4" /> Simulate no answer
+          </button>
           <button type="button" onClick={() => setSoundOn((x) => !x)} aria-pressed={soundOn} className={`${btn} px-4 text-ink-soft hover:text-ink`}>
             {soundOn ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />} Sound {soundOn ? "on" : "off"}
           </button>
@@ -486,10 +535,33 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
           <div role="alert" className="rounded-2xl bg-terracotta p-6 text-paper">
             <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.18em]"><Siren aria-hidden className="size-5" /> Emergency detected · {time(emergency.at)}</p>
             <p className="mt-3 font-display text-2xl leading-snug">{fam.callName} said: &ldquo;{emergency.words}&rdquo;</p>
-            <p className="mt-3 leading-relaxed text-paper/90">
-              The normal call stopped. Alerts go to {[fam.childName, ...fam.contacts.map((c) => c.name)].join(", ")}.
-            </p>
-            <p className="mt-3 text-sm text-paper/85">Not sent yet: real WhatsApp alerts are added in Phase 4.</p>
+            <p className="mt-3 leading-relaxed text-paper/90">The normal call stopped. Alerting the family on WhatsApp now.</p>
+            {emergency.alerts ? (
+              <ul className="mt-4 space-y-3 rounded-xl bg-paper p-4 text-ink">
+                {emergency.alerts.map((a) => (
+                  <li key={a.message.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">{a.name} <span className="font-normal text-ink-soft">· {a.relation} · {a.message.to}</span></span>
+                    <StatusChip m={tracked.msgs[a.message.id] ?? a.message} onRetry={tracked.retry} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-sm text-ink">{emergency.error ?? "Sending alerts…"}</p>
+            )}
+            <Link href="/app/emergency" className="mt-4 inline-block font-semibold underline underline-offset-4">Open the alert timeline</Link>
+          </div>
+        )}
+
+        {missed && (
+          <div role="status" className="rounded-2xl bg-paper-deep p-5">
+            <p className="font-semibold">{missed.step}</p>
+            {missed.message && (
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                <span>WhatsApp to {fam.childName}:</span>
+                <StatusChip m={tracked.msgs[missed.message.id] ?? missed.message} onRetry={tracked.retry} />
+              </div>
+            )}
+            {missed.error && <p className="mt-2 text-sm text-terracotta-deep">{missed.error}</p>}
           </div>
         )}
 
@@ -505,6 +577,14 @@ export function CallSimulator({ clips }: { clips: Record<string, string> }) {
             {result.extraction ? (
               <>
                 <SummaryCard x={result.extraction} callName={fam.callName} />
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="font-semibold">WhatsApp to {fam.childName}:</span>
+                  {result.message ? (
+                    <StatusChip m={tracked.msgs[result.message.id] ?? result.message} onRetry={tracked.retry} />
+                  ) : (
+                    <span className="text-ink-soft">{result.skipped ?? "Sending…"}</span>
+                  )}
+                </div>
                 <p className="text-sm text-ink-soft">
                   {result.source === "llm" ? "Summarised by AI." : "Summarised by the on-device extractor."}{" "}
                   <Link href="/app/summary" className="font-semibold text-ink underline decoration-marigold decoration-2 underline-offset-4">See the message to {fam.childName}</Link>

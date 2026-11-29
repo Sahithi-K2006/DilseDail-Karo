@@ -10,25 +10,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ponytail: one family per deployment; add accounts + familyId foreign keys for multi-family.
-model Family {
-  id           String    @id
-  data         Json?
-  consentAt    DateTime?
-  consentWords String?
-  updatedAt    DateTime  @updatedAt
-}
-
-// Summaries only. Audio and raw transcripts are never stored.
-model Call {
-  id          String   @id
-  at          DateTime
-  durationSec Int
-  outcome     String
-  demo        Boolean
-  source      String
-  extraction  Json?
-  createdAt   DateTime @default(now())
-
-  @@index([at])
+// ponytail: one key-value table for a single-family prototype (family, calls, numbers, codes, messages, notes).
+// Split into real tables with foreign keys when there are accounts and many families.
+model Kv {
+  key       String    @id
+  value     Json
+  expiresAt DateTime?
+  updatedAt DateTime  @updatedAt
 }

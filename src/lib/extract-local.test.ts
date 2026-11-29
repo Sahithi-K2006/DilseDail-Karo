@@ -68,7 +68,7 @@ test("WhatsApp summary matches the brief and stays under 60 words", async () => 
     "✅ BP tablet  ❌ Sugar tablet",
     "⚠️ Knee pain, day 3",
     "🛒 Needs: BP strips",
-    "💛 Sounded low, misses you. Call tonight?",
+    "💛 Sounded low, misses you. Call her tonight?",
     "Reply with a voice note and Amma will hear it on tomorrow's call.",
   ].join("\n"));
   assert.ok(msg.split(/\s+/).length < 60);

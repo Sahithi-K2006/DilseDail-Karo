@@ -1,4 +1,5 @@
 import { detectEmergency, has, norm, yesNo } from "./keywords.ts";
+import { pronouns } from "./message.ts";
 import type { Extraction, QKey, Turn } from "./types.ts";
 
 /**
@@ -104,9 +105,7 @@ export function extractLocal(turns: Turn[], medicines: string[], callName = "Amm
   const summary_en = lines.join(" ").split(/\s+/).slice(0, 60).join(" ");
 
   // Nudge only when something deserves a personal call.
-  // ponytail: pronoun from the relation word (Nanna/Appa/Papa = father); add a setup field if families need more.
-  const he = /^(nanna|appa|papa|pitaji|dad|father|bapu|abba)/i.test(callName);
-  const [her, she] = he ? ["his", "he"] : ["her", "she"];
+  const { her, she, obj } = pronouns(callName);
   const reasons: string[] = [];
   if (loneliness) reasons.push(`${callName} misses you`);
   else if (mood === "low") reasons.push(`${callName} sounded low`);
@@ -114,7 +113,7 @@ export function extractLocal(turns: Turn[], medicines: string[], callName = "Amm
   if (s0) reasons.push(s0.name.endsWith(" pain") ? `${her} ${s0.name.slice(0, -5).toLowerCase()} hurts` : `${she} mentioned ${s0.name.toLowerCase()}`);
   if (missed.length) reasons.push(`${she} missed ${her} ${missed[0]} tablet`);
   const n = reasons.slice(0, 2).join(" and ");
-  const nudge = n && !emergency ? `${n[0].toUpperCase()}${n.slice(1)}. Call ${he ? "him" : "her"} tonight?` : null;
+  const nudge = n && !emergency ? `${n[0].toUpperCase()}${n.slice(1)}. Call ${obj} tonight?` : null;
 
   return { medicines: meds, symptoms, meals, mood, loneliness, needs, emergency, unclear, summary_en, nudge };
 }

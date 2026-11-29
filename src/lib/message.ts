@@ -1,4 +1,30 @@
+import type { EmergencyKind } from "./keywords.ts";
 import type { Extraction } from "./types.ts";
+
+// ponytail: pronoun from the relation word (Nanna/Appa/Papa = father); add a setup field if families need more.
+export const pronouns = (callName: string) =>
+  /^(nanna|appa|papa|pitaji|dad|father|bapu|abba)/i.test(callName) ? { her: "his", she: "he", obj: "him" } : { her: "her", she: "she", obj: "her" };
+
+const istTime = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
+
+export function emergencyMessage(kind: EmergencyKind, parentName: string, callName: string, at: Date, parentPhone: string) {
+  const p = pronouns(callName);
+  const what: Record<EmergencyKind, string> = {
+    fell: `said ${p.she} fell`,
+    chest: `said ${p.she} has chest pain`,
+    breath: `said ${p.she} can't breathe properly`,
+    faint: `said ${p.she} feels faint or dizzy`,
+    help: "called for help",
+    unwell: "may need help",
+  };
+  return `URGENT: ${parentName} ${what[kind]} on the evening call at ${istTime(at)}. Please call ${p.obj} now: ${parentPhone}.`;
+}
+
+export const missedMessage = (callName: string) =>
+  `Dil Se Dial Karo: ${callName} didn't pick up today's call, even after a retry. Please check on ${pronouns(callName).obj}.`;
+
+export const verificationMessage = (code: string) =>
+  `Dil Se Dial Karo: your verification code is ${code}. It expires in 10 minutes. Type it only on the Dil Se Dial Karo setup screen.`;
 
 /** The exact WhatsApp text sent to the child after a call (kept under 60 words). */
 export function summaryMessage(x: Extraction, callName: string, at: Date) {
@@ -11,7 +37,7 @@ export function summaryMessage(x: Extraction, callName: string, at: Date) {
   if (x.meals === "no") lines.push("🍽️ Skipped a meal");
   if (x.needs.length) lines.push(`🛒 Needs: ${x.needs.join(", ")}`);
   const mood = x.mood === "low" ? (x.loneliness ? "Sounded low, misses you." : "Sounded low.") : x.mood === "good" ? "Sounded cheerful." : x.mood === "okay" ? "Sounded okay." : "";
-  const call = x.nudge ? " Call tonight?" : "";
+  const call = x.nudge ? ` Call ${pronouns(callName).obj} tonight?` : "";
   if (mood || call) lines.push(`💛 ${mood}${call}`.trim());
   lines.push(`Reply with a voice note and ${callName} will hear it on tomorrow's call.`);
   return lines.join("\n");

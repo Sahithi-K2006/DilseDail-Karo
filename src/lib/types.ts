@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const phone = z
+export const phone = z
   .string()
   .trim()
   .regex(/^\+[0-9 ]{10,16}$/, "Use the full number with country code, e.g. +91 98765 43210");
@@ -29,16 +29,16 @@ export type Family = z.infer<typeof familySchema>;
 
 const tri = z.enum(["yes", "no", "unclear"]);
 export const extractionSchema = z.strictObject({
-  medicines: z.array(z.strictObject({ name: z.string(), taken: tri })),
-  symptoms: z.array(z.strictObject({ name: z.string(), days: z.number().int().nullable() })),
+  medicines: z.array(z.strictObject({ name: z.string().max(30), taken: tri })).max(10),
+  symptoms: z.array(z.strictObject({ name: z.string().max(40), days: z.number().int().min(0).max(365).nullable() })).max(8),
   meals: tri,
   mood: z.enum(["good", "okay", "low", "unclear"]),
   loneliness: z.boolean(),
-  needs: z.array(z.string()),
+  needs: z.array(z.string().max(40)).max(8),
   emergency: z.boolean(),
-  unclear: z.array(z.string()),
+  unclear: z.array(z.string().max(40)).max(12),
   summary_en: z.string().max(500),
-  nudge: z.string().nullable(),
+  nudge: z.string().max(200).nullable(),
 });
 export type Extraction = z.infer<typeof extractionSchema>;
 export type YesNo = z.infer<typeof tri>;
@@ -76,4 +76,11 @@ export type CallRecord = z.infer<typeof callRecordSchema>;
 
 export const consentSchema = z.strictObject({ at: z.iso.datetime(), words: z.string().trim().min(1).max(200) });
 export type Consent = z.infer<typeof consentSchema>;
-export type EmergencyEvent = { at: string; words: string };
+export type Alert = { name: string; relation: string; message: PublicMessage };
+export type EmergencyEvent = { at: string; words: string; alerts?: Alert[]; error?: string };
+
+export const messageStatuses = ["queued", "sent", "delivered", "read", "failed", "not-verified", "stopped", "blocked"] as const;
+export type MessageStatus = (typeof messageStatuses)[number];
+export const finalStatuses: MessageStatus[] = ["delivered", "read", "failed", "not-verified", "stopped", "blocked"];
+/** What the browser may see about a message: masked number, no body. */
+export type PublicMessage = { id: string; kind: string; to: string; status: MessageStatus; error?: string; at: string };

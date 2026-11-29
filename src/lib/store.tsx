@@ -2,15 +2,18 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { demoFamily } from "./demoData.ts";
-import { familySchema, type CallRecord, type Consent, type EmergencyEvent, type Family } from "./types.ts";
+import { familySchema, type CallRecord, type Consent, type EmergencyEvent, type Family, type PublicMessage } from "./types.ts";
 
-// ponytail: browser-only storage until Phase 3 adds the database.
+/** A call as kept in this browser: the summary plus what happened to its WhatsApp message. */
+export type StoredCall = CallRecord & { message?: PublicMessage | null; skipped?: string };
+
+// Browser copy for an instant UI. The server keeps summaries, verified numbers, messages and voice notes.
 type State = {
   family: Family;
   consent: Consent | null;
   introNote: string | null; // child's intro voice note (data URL), played on the first call
   queuedNote: string | null; // child's reply, played on the next call then deleted
-  calls: CallRecord[];
+  calls: StoredCall[];
   emergencies: EmergencyEvent[];
 };
 type Patch = Partial<State> | ((s: State) => Partial<State>);
@@ -36,6 +39,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     setLoaded(true);
   }, []);
+
+  // Re-sync the family once per visit: demo storage (server memory) forgets it on restart or on a new server instance.
+  useEffect(() => {
+    if (!loaded) return;
+    fetch("/api/family", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ family: state.family }) }).catch(() => {});
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!loaded) return;

@@ -38,6 +38,19 @@ export function detectEmergency(text: string): "strong" | "weak" | null {
   return null;
 }
 
+export type EmergencyKind = "fell" | "chest" | "breath" | "faint" | "help" | "unwell";
+const KINDS: [EmergencyKind, string[]][] = [
+  ["fell", ["fell", "fallen", "fall down", "falling", "gir gay", "gir padi", "गिर गई", "गिर गया", "गिर पड़ी", "padipoy*", "పడిపోయ*"]],
+  ["chest", ["chest pain", "heart attack", "seene mein dard", "सीने में दर्द", "chathi noppi", "chaati noppi", "chati noppi", "ఛాతీ నొప్పి", "ఛాతి నొప్పి"]],
+  ["breath", ["can't breathe", "cant breathe", "cannot breathe", "not able to breathe", "breathless", "saans nahi", "सांस नहीं", "साँस नहीं", "oopiri adat", "oopiri aadat", "ఊపిరి ఆడ", "aayasam", "ఆయాసం"]],
+  ["faint", ["fainted", "unconscious", "behosh", "बेहोश", "spruha", "స్పృహ", "dizzy", "dizziness", "chakkar", "चक्कर", "kallu tirug", "కళ్ళు తిరుగ"]],
+  ["help", ["bachao", "बचाओ", "kapadandi", "కాపాడండి"]],
+];
+/** Which kind of emergency, so alerts describe it without quoting the raw transcript. */
+export function emergencyKind(text: string): EmergencyKind {
+  return KINDS.find(([, k]) => has(text, k))?.[0] ?? "unwell";
+}
+
 const STOP = ["stop", "call later", "later", "busy", "tarvaata", "taruvaata", "తర్వాత", "తరువాత", "aapandi", "ఆపండి", "ఆపు", "baad mein", "बाद में", "band karo", "बंद करो"] as const;
 export const isStop = (text: string) => has(text, STOP);
 

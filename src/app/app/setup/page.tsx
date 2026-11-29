@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { useRecorder } from "@/lib/voice";
 import { familySchema, languages, type Family, type Lang } from "@/lib/types";
 import { demoFamily } from "@/lib/demoData";
+import { VerifyNumber } from "@/components/VerifyNumber";
 
 const input =
   "w-full rounded-lg border border-ink/25 bg-white/70 px-3 py-2.5 text-[15px] transition-colors duration-300 focus:border-terracotta focus:outline-none";
@@ -132,12 +133,15 @@ export default function SetupPage() {
         )}
       </Section>
 
-      <Section title="You and the family" note="Summaries go to you. Emergency alerts go to everyone here.">
+      <Section title="You and the family" note="Summaries go to you. Emergency alerts go to everyone here. Each WhatsApp number must be verified with a one-time code before it gets anything.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Your name" error={err("childName")}>{(id) => <input id={id} className={input} value={draft.childName} onChange={(e) => set("childName", e.target.value)} />}</Field>
-          <Field label="Your WhatsApp number" error={err("childWhatsApp")} hint="Verified with a one-time code once WhatsApp is connected (Phase 4).">
-            {(id) => <input id={id} type="tel" className={input} value={draft.childWhatsApp} onChange={(e) => set("childWhatsApp", e.target.value)} />}
-          </Field>
+          <div className="space-y-2">
+            <Field label="Your WhatsApp number" error={err("childWhatsApp")}>
+              {(id) => <input id={id} type="tel" className={input} value={draft.childWhatsApp} onChange={(e) => set("childWhatsApp", e.target.value)} />}
+            </Field>
+            <VerifyNumber number={draft.childWhatsApp} who="You" />
+          </div>
         </div>
         <ul className="grid gap-3">
           {draft.contacts.map((c, i) => {
@@ -151,6 +155,7 @@ export default function SetupPage() {
                   className="mb-1 w-fit rounded-lg p-2.5 text-ink-soft hover:bg-paper-deep hover:text-terracotta">
                   <Trash2 aria-hidden className="size-5" />
                 </button>
+                <div className="sm:col-span-4"><VerifyNumber number={c.whatsapp} who={c.name || "They"} /></div>
               </li>
             );
           })}
@@ -164,7 +169,7 @@ export default function SetupPage() {
       </Section>
 
       <Section title="Trust" note="Every call opens with the family code word, so your parent knows it's really us and not a scam.">
-        <Field label="Family code word" error={err("codeWord")} hint="Shown masked. Stored hashed on the server from Phase 4.">
+        <Field label="Family code word" error={err("codeWord")} hint="Shown masked here. The server stores it hashed, never as text.">
           {(id) => (
             <div className="relative">
               <input id={id} type={showCode ? "text" : "password"} autoComplete="off" className={`${input} pr-12`} value={draft.codeWord} onChange={(e) => set("codeWord", e.target.value)} />
