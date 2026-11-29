@@ -12,5 +12,7 @@ export async function GET(req: Request) {
     storage: storageMode,
     llm: process.env.LLM_API_KEY ? (process.env.LLM_PROVIDER === "groq" ? "groq" : "gemini") : null,
     whatsapp: configured ? provider : null,
+    // The one number every message comes from (public business/sandbox number, not personal data).
+    sender: configured && provider === "twilio" ? process.env.TWILIO_WHATSAPP_FROM?.replace(/^whatsapp:/, "") ?? null : null,
   });
 }
